@@ -9,8 +9,6 @@
     --ink:#1F2328;
     --ink-2:#5A6270;
     --ink-3:#98A1B0;
-    --blue:#1A83F8;
-    --red:#D93025;
   }
   *{box-sizing:border-box}
   html,body{margin:0;width:420px;height:264px;overflow:hidden;
@@ -31,10 +29,6 @@
   .status .sep{flex:0 0 auto;color:#C6CEDB;padding:0 7px}
   .status .fn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
 
-  .bar{position:absolute;left:0;right:0;bottom:0;height:2px;background:#EDF1F6}
-  .bar i{display:block;height:100%;width:0;background:var(--blue);
-    border-radius:0 2px 2px 0;transition:width .32s cubic-bezier(.4,0,.2,1)}
-
   .close{position:absolute;top:2px;right:2px;width:44px;height:44px;
     display:flex;align-items:center;justify-content:center;
     border:0;background:transparent;border-radius:9px;cursor:pointer;
@@ -51,7 +45,6 @@
   body.fail .brand,body.fail .status{display:none}
   body.fail .icon{top:40px;opacity:.5}
   body.fail .err{display:block}
-  body.fail .bar i{background:var(--red)}
 </style>
 </head>
 <body>
@@ -71,13 +64,11 @@
       <div class="t" id="errTitle"></div>
       <div class="d" id="errDetail"></div>
     </div>
-
-    <div class="bar"><i id="bar"></i></div>
   </div>
 
 <script>
   const $ = (id) => document.getElementById(id)
-  const st = $('st'), fn = $('fn'), bar = $('bar')
+  const st = $('st'), fn = $('fn')
 
   $('close').addEventListener('click', () => window.splash && window.splash.cancel())
 
@@ -87,13 +78,11 @@
       $('errFile').textContent = fn.textContent
       $('errTitle').textContent = d.error.title
       $('errDetail').textContent = d.error.detail
-      bar.style.width = (d.progress || 30) + '%'
       return
     }
     if (!d) return
     if (d.text) st.textContent = d.text
     if (d.fileName) fn.textContent = d.fileName
-    if (typeof d.progress === 'number') bar.style.width = d.progress + '%'
   })
 </script>
 </body>

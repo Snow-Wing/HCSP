@@ -19,6 +19,8 @@ export class Board {
   private page = 0
   private count = 1
   private foldTimer = 0
+  /** 第几次展开：rAF 回来时用它确认这次展开还有效（中途 close 过就作废） */
+  private openToken = 0
 
   constructor(onClose: () => void) {
     this.root = document.createElement('div')
@@ -56,19 +58,34 @@ export class Board {
     })
   }
 
-  /** 像窗帘从上往下垂下来：起点是高度 0 的顶边，终点铺满 */
+  /**
+   * 像窗帘从上往下垂下来：起点是高度 0 的顶边，终点铺满。
+   *
+   * 第一帧必须先把"卷起"钉成静态值，再放开过渡。板子刚从 display:none 变可见，
+   * 量高度只能在可见之后，于是 --fold 与"变可见"落在同一帧：卷轴的 translateY 会从 0
+   * 起一段过渡，下一帧撤掉 folded 又把它拉回 0 —— 灰条先躺在底部不动、只有白布往下铺。
+   * 只有"第一次打开"会这样（之后 folded/--fold 已经是现成值）。no-anim 期间关掉过渡，
+   * 让卷起态成为本帧的计算样式，之后再做 0 → 1 的过渡。
+   */
   open() {
     clearTimeout(this.foldTimer)
-    this.root.hidden = false
-    this.layout()
+    const root = this.root
+    const token = ++this.openToken
+    root.hidden = false
+    root.classList.add('folded', 'no-anim')
+    this.layout() // 量高度 → 写 --fold
     this.syncPager()
-    this.root.classList.add('folded')
-    void this.root.offsetHeight // 让 folded 先落地成一帧，否则过渡从"已展开"开始，等于没动画
-    requestAnimationFrame(() => this.root.classList.remove('folded'))
+    void root.getBoundingClientRect() // 让"卷起"以静态值落地（此帧过渡是关的）
+    root.classList.remove('no-anim')
+    requestAnimationFrame(() => {
+      if (token !== this.openToken || root.hidden) return
+      root.classList.remove('folded')
+    })
   }
 
   /** 收起是反向卷回去。墨迹立即停笔，视觉上还在收的时候不能再落笔 */
   close() {
+    this.openToken++ // 作废还没跑的那次展开回调
     this.ink.enabled = false
     this.root.classList.add('folded')
     clearTimeout(this.foldTimer)

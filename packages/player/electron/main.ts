@@ -5,7 +5,7 @@ import net from 'node:net'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { Manifest, StageName } from '../shared/types'
-import { STAGE_PROGRESS, STAGE_TEXT } from '../shared/types'
+import { STAGE_TEXT } from '../shared/types'
 import { openPackage } from './lib/open'
 
 const APP_TITLE = 'HCSP Player'
@@ -97,7 +97,6 @@ function createSplash(file: string): BrowserWindow {
     win.webContents.send('splash:stage', {
       stage: 'read',
       text: STAGE_TEXT.read,
-      progress: STAGE_PROGRESS.read,
       fileName: path.basename(file),
     })
   })
@@ -135,7 +134,9 @@ function createStageWindow(): BrowserWindow {
       app.quit()
       return
     }
-    const next = ['PageDown', 'ArrowRight', 'ArrowDown'].includes(key) || input.code === 'Space'
+    // 空格不再算"下一页"：课件（例如游戏）要把它当普通按键用。
+    // 翻页仍可用 PageDown / → / ↓
+    const next = ['PageDown', 'ArrowRight', 'ArrowDown'].includes(key)
     const prev = ['PageUp', 'ArrowLeft', 'ArrowUp'].includes(key)
     if (navLocked) {
       // 放大镜里只有关闭按钮是出口；Esc 仍然是结束放映
@@ -191,7 +192,6 @@ async function boot(file: string) {
       splash?.webContents.send('splash:stage', {
         stage,
         text: STAGE_TEXT[stage],
-        progress: STAGE_PROGRESS[stage],
         fileName: path.basename(file),
       })
     },
@@ -205,7 +205,6 @@ async function boot(file: string) {
     }
     splash?.webContents.send('splash:stage', {
       error: { title: err?.title || '这个课件打不开', detail: err?.detail || '' },
-      progress: err?.stage ? STAGE_PROGRESS[err.stage as StageName] : 0,
     })
     log(`fail ${err?.stage} ${err?.title} / ${err?.detail}`)
 
@@ -226,7 +225,6 @@ async function boot(file: string) {
   splash?.webContents.send('splash:stage', {
     stage: 'mount',
     text: STAGE_TEXT.mount,
-    progress: STAGE_PROGRESS.mount,
     fileName: path.basename(file),
   })
 

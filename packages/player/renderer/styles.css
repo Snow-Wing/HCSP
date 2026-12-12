@@ -251,12 +251,21 @@ body.drawer-open .mask {
   font-variant-numeric: tabular-nums;
 }
 
-.thumb.cur .frame {
-  outline: 2px solid var(--blue);
-  outline-offset: -2px;
+/* 选中页：蓝色一圈画在缩略图之上。iframe 是独立合成层，父元素的 outline 会被它
+   整块盖掉（原来写在 .frame 上的 outline 就是这么"看不见"的），所以改用 .thumb 的
+   伪元素叠一层；页码角标再抬一级，压住这圈线的左上角 */
+.thumb.cur::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 2px solid var(--blue);
+  border-radius: 6px;
+  pointer-events: none;
 }
 
 .thumb.cur .no {
+  z-index: 3;
   background: var(--blue);
 }
 
@@ -429,12 +438,14 @@ body.quitting .bar {
 }
 
 /* 收起态柄 56×44：上圆下直角 —— 语义上是从底边长出来的。
-   它是 .bar 的兄弟而不是子元素：条往下滑走时，它要从屏幕边缘反着升上来 */
+   它是 .bar 的兄弟而不是子元素：条往下滑走时，它要从屏幕边缘反着升上来。
+   居中靠 left:50% + 负半宽（56/2 = 28）：原来写的 -60 让柄整体偏左 32px，
+   跟板中板卷轴（.board-strip，居中线=窗口中线）对不上 —— 两个"居中"只能有一个 */
 .handle {
   position: fixed;
   left: 50%;
   bottom: 5px;
-  margin-left: -60px;
+  margin-left: -28px;
   width: 56px;
   height: 44px;
   padding: 0;
@@ -698,6 +709,14 @@ body.mode-magnifier .drawer {
 
 .board.folded .board-strip {
   transform: translateY(calc(-1 * var(--fold, 0px)));
+}
+
+/* 展开的第一帧：先把"卷起"钉成静态值，再由 board.ts 放开过渡。
+   板子由 display:none 变可见的同一帧里写 --fold，卷轴的 translateY 会从 0 起一段过渡，
+   下一帧撤掉 folded 又拉回 0 —— 结果灰条先躺底部、白布才往下铺（只有第一次打开会这样） */
+.board.no-anim .board-canvas,
+.board.no-anim .board-strip {
+  transition: none;
 }
 
 .board-fold {
