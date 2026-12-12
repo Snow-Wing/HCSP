@@ -1,0 +1,33 @@
+# 依赖与产物
+node_modules/
+dist/
+out/
+release/
+*.tsbuildinfo
+
+# Electron 打包中间物
+build/
+
+# 构建时由 package.json 生成的 Inno 版本头
+installer/_version.iss
+
+.sass-cache/
+
+# 日志与临时
+*.log
+npm-debug.log*
+yarn-error.log*
+.tmp/
+*.hcsp.tmp
+
+# 测试与本地样例产物
+test-output/
+samples/*.hcsp
+
+# 编辑器 / 系统
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

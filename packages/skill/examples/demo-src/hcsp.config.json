@@ -1,0 +1,20 @@
+{
+  "title": "分数的初步认识",
+  "author": "张老师",
+  "subject": "数学",
+  "grade": "三年级",
+  "language": "zh-CN",
+  "description": "",
+  "cover": "",
+  "nav": {
+    "transitions": [
+      "fade"
+    ],
+    "allowJump": true,
+    "loop": false
+  },
+  "security": {
+    "allowExternalNetwork": false
+  },
+  "createdAt": ""
+}

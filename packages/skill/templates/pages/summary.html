@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>{{TITLE}}</title>
+<base href="../">
+<style data-hcsp="base">{{BASE_CSS}}</style>
+<style data-hcsp="page">
+  .sum { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+  .sum ol { list-style: none; counter-reset: s; display: flex; flex-direction: column; gap: 16px; }
+  .sum ol > li {
+    counter-increment: s; position: relative; padding-left: 56px;
+    font-size: 26px; line-height: 1.6; color: var(--ink-2);
+  }
+  .sum ol > li::before {
+    content: counter(s); position: absolute; left: 0; top: 2px;
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--soft); color: var(--accent);
+    font-size: 18px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+</style>
+</head>
+<body>
+<div class="page" data-page-id="{{PAGE_ID}}">
+  <div class="head">
+    <div class="kicker">{{KICKER}}</div>
+    <h2>{{TITLE}}</h2>
+  </div>
+  <div class="sum">
+    <ol>
+      <li data-step="1">{{POINT1}}</li>
+      <li data-step="2">{{POINT2}}</li>
+      <li data-step="3">{{POINT3}}</li>
+      <li data-step="4">{{POINT4}}</li>
+    </ol>
+  </div>
+  <div class="foot"><span>{{FOOTER}}</span><span>{{INDEX}} / {{TOTAL}}</span></div>
+</div>
+<script>
+  HCSP.ready();
+  HCSP.on('leave', function () {
+    document.querySelectorAll('video, audio').forEach(function (m) { m.pause(); });
+  });
+</script>
+</body>
+</html>

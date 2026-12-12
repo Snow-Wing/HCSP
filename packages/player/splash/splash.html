@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'unsafe-inline' 'self'; script-src 'unsafe-inline'">
+<title>HCSP Player</title>
+<style>
+  :root{
+    --ink:#1F2328;
+    --ink-2:#5A6270;
+    --ink-3:#98A1B0;
+    --blue:#1A83F8;
+    --red:#D93025;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;width:420px;height:264px;overflow:hidden;
+    font:12px/1 "Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+    color:var(--ink);background:#fff;user-select:none;cursor:default;
+    -webkit-app-region:no-drag}
+  .win{position:relative;width:100%;height:100%;background:#fff;border-radius:8px;overflow:hidden}
+
+  .icon{position:absolute;left:50%;top:48px;transform:translateX(-50%);width:96px;height:96px;display:block}
+  .brand{position:absolute;left:0;right:0;top:160px;text-align:center;
+    font-size:12.5px;line-height:1;color:#6F7681;letter-spacing:.06em}
+  /* 版本号跟着品牌走：客服看到的每张截图都能自证是哪个构建 */
+  .brand .ver{margin-left:7px;font-size:10.5px;letter-spacing:0;color:#A6AEBA}
+
+  .status{position:absolute;left:24px;right:24px;bottom:19px;
+    display:flex;align-items:baseline;min-width:0;font-size:12px;line-height:1;white-space:nowrap}
+  .status .st{flex:0 0 auto;color:var(--ink-2)}
+  .status .sep{flex:0 0 auto;color:#C6CEDB;padding:0 7px}
+  .status .fn{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+
+  .bar{position:absolute;left:0;right:0;bottom:0;height:2px;background:#EDF1F6}
+  .bar i{display:block;height:100%;width:0;background:var(--blue);
+    border-radius:0 2px 2px 0;transition:width .32s cubic-bezier(.4,0,.2,1)}
+
+  .close{position:absolute;top:2px;right:2px;width:44px;height:44px;
+    display:flex;align-items:center;justify-content:center;
+    border:0;background:transparent;border-radius:9px;cursor:pointer;
+    color:#A6AEBA;font-size:15px;line-height:1;padding:0;font-family:inherit}
+  .close:hover{background:#F2F5F9;color:var(--ink)}
+
+  /* 失败态：同一扇窗原地变脸 */
+  .err{position:absolute;left:32px;right:32px;bottom:54px;text-align:center;display:none}
+  .err .f{font-size:11.5px;color:var(--ink-3);line-height:1.4;margin-bottom:7px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .err .t{font-size:14px;font-weight:600;line-height:1.3}
+  .err .d{font-size:12px;color:#6F7681;line-height:1.5;margin-top:6px}
+
+  body.fail .brand,body.fail .status{display:none}
+  body.fail .icon{top:40px;opacity:.5}
+  body.fail .err{display:block}
+  body.fail .bar i{background:var(--red)}
+</style>
+</head>
+<body>
+  <div class="win">
+    <button class="close" id="close" aria-label="取消">✕</button>
+    <img class="icon" src="icon.png" alt="">
+    <div class="brand">HCSP Player<span class="ver">v{{VERSION}}</span></div>
+
+    <div class="status">
+      <span class="st" id="st">正在读取</span>
+      <span class="sep">·</span>
+      <span class="fn" id="fn"></span>
+    </div>
+
+    <div class="err">
+      <div class="f" id="errFile"></div>
+      <div class="t" id="errTitle"></div>
+      <div class="d" id="errDetail"></div>
+    </div>
+
+    <div class="bar"><i id="bar"></i></div>
+  </div>
+
+<script>
+  const $ = (id) => document.getElementById(id)
+  const st = $('st'), fn = $('fn'), bar = $('bar')
+
+  $('close').addEventListener('click', () => window.splash && window.splash.cancel())
+
+  window.splash.onStage((d) => {
+    if (d && d.error) {
+      document.body.classList.add('fail')
+      $('errFile').textContent = fn.textContent
+      $('errTitle').textContent = d.error.title
+      $('errDetail').textContent = d.error.detail
+      bar.style.width = (d.progress || 30) + '%'
+      return
+    }
+    if (!d) return
+    if (d.text) st.textContent = d.text
+    if (d.fileName) fn.textContent = d.fileName
+    if (typeof d.progress === 'number') bar.style.width = d.progress + '%'
+  })
+</script>
+</body>
+</html>

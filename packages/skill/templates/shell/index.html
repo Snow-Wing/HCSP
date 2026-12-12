@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>{{TITLE}}</title>
+<style data-hcsp="base">{{BASE_CSS}}</style>
+<style data-hcsp="shell">
+  /* 引导壳只提供舞台与全局基线，不承载正文。
+     播放器把 pages/pNNN.html 以 iframe 挂进 #hcsp-stage。 */
+  html, body { width: 100%; height: 100%; background: #0B1220; overflow: hidden; }
+  #hcsp-stage {
+    position: absolute; left: 50%; top: 50%;
+    width: 1280px; height: 720px;
+    transform: translate(-50%, -50%) scale(var(--hcsp-k, 1));
+    transform-origin: center center;
+    background: #FFFFFF; overflow: hidden;
+  }
+  #hcsp-stage iframe { display: block; width: 1280px; height: 720px; border: 0; }
+  .fallback {
+    position: absolute; inset: 0; display: none;
+    align-items: center; justify-content: center; text-align: center;
+    color: #FFFFFF; font-size: 18px; line-height: 1.8; padding: 40px;
+  }
+  .fallback code { color: #8EA0B8; }
+</style>
+</head>
+<body>
+<div id="hcsp-stage"></div>
+<div class="fallback" id="fallback">
+  这是 HCSP 课件的引导壳，请用 <strong>HCSP Player</strong> 打开本文件所在的 <code>.hcsp</code> 包。<br>
+  只想快速查看内容，请打开同目录的 <code>preview.html</code>。
+</div>
+<script>
+  /* 播放器注入点：window.HCSP_HOST 提供 mount(page) 能力。
+     独立打开本文件（无播放器）时，只显示提示，不报错。 */
+  if (!window.HCSP_HOST) {
+    var f = document.getElementById('fallback');
+    if (f) f.style.display = 'flex';
+  }
+</script>
+</body>
+</html>

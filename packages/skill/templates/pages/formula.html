@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>{{TITLE}}</title>
+<base href="../">
+<style data-hcsp="base">{{BASE_CSS}}</style>
+<style data-hcsp="page">
+  .formula-box math { font-size: 46px; }
+  .steps { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; }
+  .steps p { font-size: 21px; color: var(--muted); }
+  .steps p b { color: var(--ink); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="page" data-page-id="{{PAGE_ID}}">
+  <div class="head">
+    <div class="kicker">{{KICKER}}</div>
+    <h2>{{TITLE}}</h2>
+  </div>
+  <div class="body">
+    <div class="formula-box">
+      <math display="block" data-step="1">
+        <mfrac><mn>1</mn><mn>2</mn></mfrac>
+        <mo>+</mo>
+        <mfrac><mn>1</mn><mn>3</mn></mfrac>
+        <mo>=</mo>
+        <mfrac><mn>3</mn><mn>6</mn></mfrac>
+        <mo>+</mo>
+        <mfrac><mn>2</mn><mn>6</mn></mfrac>
+        <mo>=</mo>
+        <mfrac><mn>5</mn><mn>6</mn></mfrac>
+      </math>
+    </div>
+    <div class="steps">
+      <p data-step="2"><b>第一步</b>　先通分，把分母变成同一个数。</p>
+      <p data-step="3"><b>第二步</b>　分母不变，分子相加。</p>
+    </div>
+  </div>
+  <div class="foot"><span>{{KICKER}}</span><span>{{INDEX}} / {{TOTAL}}</span></div>
+</div>
+<script>
+  HCSP.ready();
+  HCSP.on('leave', function () {
+    document.querySelectorAll('video, audio').forEach(function (m) { m.pause(); });
+  });
+</script>
+</body>
+</html>

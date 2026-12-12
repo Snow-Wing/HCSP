@@ -1,0 +1,900 @@
+/* =============================================================================
+   HCSP Player · 演示态样式
+   数值全部来自设计文件（设计文件.pix）与 UI 规范；唯一视觉真源是这个文件。
+   设计基准 1920×1080：控件用窗口像素，舞台用 --k 缩放，两套坐标系不混。
+   ============================================================================= */
+
+:root {
+  /* 颜色 */
+  --ink-ctrl: #6F7681;      /* 图标描边 / 实心 */
+  --ink-text: #1F2328;      /* 文字 */
+  --ink-soft: #2F353C;      /* 浮标图标与页码 */
+  --blue: #1A83F8;          /* 激活 */
+  --hair: #EAECEF;          /* 浮标分隔线 */
+  --pen-color: #FF1200;
+  /* 笔尖护圈色。笔尖轮廓由 2.1 的描边定死，这一圈只改它最外 0.7 的颜色：
+     深色时 = 笔色（纯色笔尖），浅色时换成深灰（白笔尖才有边）。轮廓不因此变大变小 */
+  --pen-ring: var(--pen-color);
+
+  /* 材质：白底 + 背景模糊。
+     不透明度按"白色要认得出来"定的 —— 55~68% 时白笔的白和背景的米白糊成一片，
+     分不清控件是白还是透；86~92% 才有"这是一块白"的确定感，还留一点背景透出来。 */
+  --surf-bar: rgba(255, 255, 255, 0.92);
+  --surf-float: rgba(255, 255, 255, 0.86);
+  --surf-pop: rgba(255, 255, 255, 0.94);
+  /* 边也跟着改：底色提到 90% 以上后，白描边已经看不见了，改用极淡的灰边留住轮廓 */
+  --line-soft: rgba(0, 0, 0, 0.055);
+  /* 材质：抽屉是浮在课件上的霜面，不是深色遮罩板 —— 10% 深色 + blur 24（设计 01） */
+  --drawer: rgba(18, 22, 28, 0.1);
+
+  --k: 1;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  font: 11px/1 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  user-select: none;
+  cursor: default;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------------------------------------------------------------- 1 显示层 */
+
+#stageHost {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+}
+
+#stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1280px;
+  height: 720px;
+  border: 0;
+  background: #000;
+  transform-origin: center center;
+  transform: translate(-50%, -50%) scale(var(--k, 1));
+}
+
+/* ------------------------------------------------------- 2 显示层批注层 */
+
+.annot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1280px;
+  height: 720px;
+  z-index: 2;
+  transform-origin: center center;
+  transform: translate(-50%, -50%) scale(var(--k, 1));
+  pointer-events: none;
+}
+
+/* 落笔时屏蔽课件内容自身的点击，否则会在按钮上误触 */
+body.drawing .annot {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+
+/* 橡皮态：系统十字光标藏掉，换成自己的橡皮块 —— 光标画多大就擦多大 */
+body.drawing .annot.erasing,
+.board-ink.erasing {
+  cursor: none;
+}
+
+/* 橡皮光标：38×56 浅灰圆角块，中间两条竖槽。位置 = 擦除矩形的中心 */
+.eraser-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 38px;
+  height: 56px;
+  margin: -28px 0 0 -19px;
+  z-index: 40;
+  border-radius: 9px;
+  background: rgba(242, 242, 242, 0.9);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.26), inset 0 0 0 1px rgba(0, 0, 0, 0.07);
+  display: grid;
+  grid-auto-flow: column;
+  justify-content: center;
+  align-content: center;
+  column-gap: 5px;
+  pointer-events: none;
+}
+
+.eraser-cursor i {
+  width: 4px;
+  height: 21px;
+  border-radius: 2px;
+  background: #D1D1D1;
+}
+
+.ink-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+/* 抽屉展开时挡住课件的点击层：点一下就收起抽屉 */
+.mask {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: none;
+}
+
+body.drawer-open .mask {
+  display: block;
+}
+
+/* ------------------------------------------------------------------ 6 抽屉 */
+
+/* 抽屉是「悬浮卡片」，不是贴边抽拉面板 —— 数值全取设计 01 基准屏：
+   left 62（浮标右缘 51 + 11 空隙）、上下各让 23、254×1034、圆角 9、
+   底色 #12161C 10% + blur 24、投影 (4,0) 16 / 22%。 */
+.drawer {
+  position: fixed;
+  top: 23px;
+  bottom: 23px;
+  width: 254px;
+  z-index: 6;
+  border-radius: 9px;
+  background: var(--drawer);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0.18s;
+  will-change: opacity, transform;
+}
+
+.drawer.left {
+  left: 62px;
+  box-shadow: 4px 0 16px rgba(0, 0, 0, 0.22);
+  transform: translateX(-6px);
+}
+
+.drawer.right {
+  right: 62px;
+  box-shadow: -4px 0 16px rgba(0, 0, 0, 0.22);
+  transform: translateX(6px);
+}
+
+.drawer.open {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+/* 卡片 222 宽：左 14 / 右 18（让出滚动条槽），首张距顶 18 */
+.thumbs {
+  height: 100%;
+  padding: 18px 18px 14px 14px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+
+.thumbs::-webkit-scrollbar {
+  display: none;
+}
+
+/* 缩略图 222×125：真 iframe 缩放，不用截图 —— 重转一页也永远一致 */
+.thumb {
+  position: relative;
+  display: block;
+  width: 222px;
+  height: 125px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+  overflow: visible;
+}
+
+.thumb .frame {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+.thumb .frame iframe {
+  width: 1280px;
+  height: 720px;
+  border: 0;
+  transform: scale(0.1734);
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+/* 页码角标压在卡片左上角外侧，左下角是直角 —— 与卡片左边线连着 */
+.thumb .no {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  z-index: 2;
+  width: 26px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px 5px 5px 0;
+  background: #20252c;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.thumb.cur .frame {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+
+.thumb.cur .no {
+  background: var(--blue);
+}
+
+/* --------------------------------------------------------------- 7 浮标 */
+
+.float {
+  position: fixed;
+  top: 50%;
+  width: 44px;
+  height: 128px;
+  margin-top: -64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 0;
+  z-index: 7;
+  background: var(--surf-float);
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.16);
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.3s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.2s ease;
+}
+
+.float.left {
+  left: 7px;
+}
+
+.float.right {
+  right: 7px;
+}
+
+/* 放大镜 / 结束放映：浮标各自出自己那一侧的边，不淡在原地 */
+body.mode-magnifier .float.left,
+body.quitting .float.left {
+  transform: translateX(-64px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.mode-magnifier .float.right,
+body.quitting .float.right {
+  transform: translateX(64px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 抽屉是悬浮卡片，停在浮标右侧 11px —— 浮标不再被它压住，所以没有深色变体：
+   设计 01 里抽屉展开时浮标还是浅色半透明的。 */
+
+.fbtn,
+.fnum {
+  width: 44px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.fbtn {
+  opacity: 0.9;
+}
+
+.fbtn:hover,
+.fnum:hover {
+  color: var(--blue);
+}
+
+.fnum {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* 三格 44×40 + 两条 26×1 = 128 */
+.fdiv {
+  width: 26px;
+  height: 1px;
+  flex: 0 0 1px;
+  background: var(--hair);
+}
+
+/* 只剩一页：整条浮标没有意义 */
+body.single .float {
+  display: none;
+}
+
+/* ------------------------------------------------------ 8 底部工具条 / 结束 */
+
+/* 306 工具条 + 6 间距 + 56 结束放映 = 368，整块水平居中。
+   bottom 取设计稿实际值（1080 画板上 y=1019，即距底 5），规范里写的 12 与它打架，
+   以设计稿为准 —— 收起态柄是"从底边长出来"的，贴底才成立。 */
+/* 工具条 + 结束放映是一个整体：370 = 306 + 规范里那 8px 缝 + 56。
+   收 / 隐时整块一起往下滑出屏幕边缘，不做淡出 —— 淡出像"消失"，滑出才像"收回去了" */
+.bar {
+  position: fixed;
+  left: 50%;
+  bottom: 5px;
+  width: 370px;
+  height: 56px;
+  margin-left: -185px;
+  z-index: 8;
+  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+body.bar-out .bar,
+body.mode-magnifier .bar,
+body.quitting .bar {
+  transform: translateY(calc(100% + 8px));
+  pointer-events: none;
+}
+
+/* 6 × 44 + 5 × 6 + 2 × 6 = 306 */
+.tools {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 306px;
+  height: 56px;
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--surf-bar);
+  border: 1px solid var(--line-soft);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+}
+
+.tool {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  padding: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--ink-ctrl);
+}
+
+.tool .ic {
+  display: none;
+  place-items: center;
+}
+
+.tool:not(.on) .ic.off {
+  display: grid;
+}
+
+.tool.on .ic.on {
+  display: grid;
+}
+
+.tool:active {
+  background: rgba(255, 255, 255, 0.45);
+}
+
+/* 收起态柄 56×44：上圆下直角 —— 语义上是从底边长出来的。
+   它是 .bar 的兄弟而不是子元素：条往下滑走时，它要从屏幕边缘反着升上来 */
+.handle {
+  position: fixed;
+  left: 50%;
+  bottom: 5px;
+  margin-left: -60px;
+  width: 56px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line-soft);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  background: var(--surf-bar);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.1);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  z-index: 8;
+  transform: translateY(calc(100% + 6px));
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.16s ease;
+}
+
+body.handle-in .handle {
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 结束放映：56×56 独立方块。它是命令不是工具，没有选中态 */
+.exit {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--surf-bar);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.exit:hover rect,
+.exit:hover path {
+  stroke: #C0211A;
+}
+
+/* 放大镜态：封闭聚焦。工具条下滑、浮标出侧边（位移分别在 .bar / .float 上），
+   抽屉直接收起 —— 抽屉没有"滑出方向"可言，留着只会挡视线 */
+body.mode-magnifier .drawer {
+  display: none;
+}
+
+/* ------------------------------------------------------------- 9 工具弹层 */
+
+.pop {
+  position: fixed;
+  z-index: 9;
+  border: 1px solid var(--line-soft);
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
+
+/* 调色板 246×208：左列笔宽，右侧 3×3 颜色 */
+.palette {
+  width: 246px;
+  height: 208px;
+  border-radius: 12px;
+  background: var(--surf-pop);
+}
+
+.pw {
+  position: absolute;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.pw.on {
+  box-shadow: inset 0 0 0 2px var(--blue);
+}
+
+.pc {
+  position: absolute;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.pc i {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.07);
+}
+
+/* 白（以及同级的浅色）在 94% 白的弹层上同样是"白叠白"，
+   原有的 7% 内描边等于没画，单独加深一档，否则调色板里找不到白色那块 */
+.pc.lt i {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+}
+
+.pc.on {
+  box-shadow: inset 0 0 0 2px var(--blue);
+}
+
+/* 滑动清屏 260×104：按住把手滑到底才触发，滑动即触发，不是开关 */
+.clearpanel {
+  width: 260px;
+  height: 104px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.86);
+}
+
+.capsule {
+  position: absolute;
+  left: 20px;
+  top: 20px;
+  width: 220px;
+  height: 64px;
+  border-radius: 32px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+}
+
+.cfill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 64px;
+  background: rgba(26, 131, 248, 0.14);
+  pointer-events: none;
+}
+
+.knob {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.knob:active {
+  cursor: grabbing;
+}
+
+.knob i {
+  display: block;
+  width: 18px;
+  height: 2px;
+  border-radius: 1px;
+  background: #A9ADB4;
+}
+
+.ctext {
+  position: absolute;
+  left: 64px;
+  right: 0;
+  top: 17px;
+  height: 30px;
+  line-height: 30px;
+  text-align: center;
+  font-size: 21px;
+  color: #A0A5AD;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------ 3 板中板层 */
+
+/* 白板：一层盖在课件上的纸。
+   投影挂在 .board 上用 filter: drop-shadow，不能用 box-shadow ——
+   布要做窗帘得用 clip-path，而 clip-path 会把自己元素的 box-shadow 一并裁掉，
+   投影就永远看不见，板子看着是平的、贴不住课件。drop-shadow 作用在裁完的形状上，
+   会跟着下沿一起走，所以展开到一半也有一半的影 */
+.board {
+  position: fixed;
+  left: 70px;
+  right: 70px;
+  top: 0;
+  bottom: 92px;
+  z-index: 3;
+  /* 两道：近处一道薄影定住"贴在上面的边"，远处一道大范围影交代离页面的高度。
+     只有大范围影时，白纸压在白课上几乎看不出来是两层 */
+  filter: drop-shadow(0 2px 6px rgba(18, 22, 28, 0.14)) drop-shadow(0 14px 34px rgba(18, 22, 28, 0.26));
+}
+
+/* 布：从顶端那条边往下垂。用 clip-path 而不是 height ——
+   height 动画会把 canvas 压扁，笔迹坐标跟着全歪。
+   缓动取接近匀速再缓停的一档：急刹会像"弹出来"，窗帘是落下来的 */
+.board-canvas {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 40px;
+  background: #fff;
+  overflow: hidden;
+  /* 纸的边：白压白时，投影再柔也说不清"边在哪"，补一道贴内侧的发丝边把轮廓钉住。
+     用 inset 而不是 border —— inset 画在布里面，跟着窗帘一起被裁，不会有半截边 */
+  box-shadow: inset 0 0 0 1px rgba(18, 22, 28, 0.16);
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 0.34s cubic-bezier(0.35, 0, 0.2, 1);
+}
+
+.board.folded .board-canvas {
+  clip-path: inset(0 0 100% 0);
+}
+
+.board-ink {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* 底杆：布是"窗帘"，杆就得比布宽出两边 —— 像窗帘的下杆／卷帘的配重杆，
+   也顺带把"这是一层可以整块掀走的东西"说出去了。两边各 12。
+   收起时它必须和布同步升到顶边（行程 = 布高，由 board.ts 算进 --fold），
+   否则布卷上去了、杆还杵在原地 */
+.board-strip {
+  position: absolute;
+  left: -12px;
+  right: -12px;
+  bottom: 0;
+  height: 40px;
+  background: #7A7E83;
+  border-radius: 0 0 10px 10px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.34s cubic-bezier(0.35, 0, 0.2, 1);
+}
+
+.board.folded .board-strip {
+  transform: translateY(calc(-1 * var(--fold, 0px)));
+}
+
+.board-fold {
+  width: 76px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+/* 白板自己的分页：贴白板右下角，与浮标的课件页码分开、不并列。
+   它挂在布里面（不是挂在板子上），白板卷起时跟着一起被裁掉 */
+.board-pager {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 2;
+  width: 140px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), inset 0 0 0 1px #E2E5EA;
+}
+
+.board-pager button {
+  width: 28px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+/* 在第一页时"上一页"没有去处，置灰而不是隐藏 —— 位置跳来跳去更难认 */
+.board-pager button:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+
+.bnum {
+  font-size: 13px;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------- 5 放大镜层 */
+
+.mag {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+}
+
+.dim {
+  position: absolute;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.mag.lamp .dim {
+  background: rgba(0, 0, 0, 0.96);
+}
+
+/* 双层描边：外 #2B2F35 + 内白。纯白单线在白板上会直接消失 */
+.sel {
+  position: absolute;
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+  box-shadow: 0 0 0 2px #2B2F35;
+  cursor: move;
+  touch-action: none;
+}
+
+.mirror {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+}
+
+/* 镜像白板时底色是纸，不是黑边 */
+.mirror.paper {
+  background: #fff;
+}
+
+.mirror iframe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border: 0;
+  transform-origin: 0 0;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+}
+
+/* 白板克隆：定位改成静态原点，尺寸由脚本按白板实际大小写死 */
+.mirror .mclone {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: auto;
+  bottom: auto;
+  margin: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.hg {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: inset 0 0 0 1.5px #C9CCD1;
+}
+
+.hg.nw {
+  left: -7px;
+  top: -7px;
+  cursor: nwse-resize;
+}
+
+.hg.ne {
+  right: -7px;
+  top: -7px;
+  cursor: nesw-resize;
+}
+
+.hg.sw {
+  left: -7px;
+  bottom: -7px;
+  cursor: nesw-resize;
+}
+
+.hg.se {
+  right: -7px;
+  bottom: -7px;
+  cursor: nwse-resize;
+}
+
+.selbadge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: rgba(20, 24, 30, 0.55);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  display: none;
+}
+
+.sel.fresh .selbadge {
+  display: block;
+}
+
+.magbtns {
+  position: fixed;
+  z-index: 6;
+  display: flex;
+  gap: 8px;
+}
+
+/* 两颗按钮材质必须完全一致，只靠图标与文案区分 */
+.mbtn {
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+  color: var(--ink-text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* 关灯：白底变蓝底 = 已关灯，文案不变 */
+.mag.lamp .mbtn[data-a="lamp"] {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}

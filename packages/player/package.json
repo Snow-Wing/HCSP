@@ -1,0 +1,26 @@
+{
+  "name": "hcsp-player",
+  "version": "0.1.0",
+  "private": true,
+  "description": "HCSP 课件播放器",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "start": "electron .",
+    "dev": "node scripts/build.mjs && electron .",
+    "package": "node scripts/build.mjs --release",
+    "installer": "node scripts/build.mjs --release && node scripts/make-installer.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/yauzl": "^2.10.3",
+    "electron": "45.7.0",
+    "esbuild": "^0.24.0",
+    "rcedit": "^5.0.2",
+    "typescript": "^5.7.2"
+  },
+  "dependencies": {
+    "yauzl": "^3.2.0"
+  }
+}

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>{{TITLE}}</title>
+<base href="../">
+<style data-hcsp="base">{{BASE_CSS}}</style>
+<style data-hcsp="page">
+  .split { flex: 1; min-height: 0; display: flex; gap: 40px; }
+  .split .txt { width: 40%; display: flex; flex-direction: column; gap: 18px; }
+  .split .pic { flex: 1; min-width: 0; }
+  .split .txt p { font-size: 23px; }
+</style>
+</head>
+<body>
+<div class="page" data-page-id="{{PAGE_ID}}">
+  <div class="head">
+    <div class="kicker">{{KICKER}}</div>
+    <h2>{{TITLE}}</h2>
+  </div>
+  <div class="split">
+    <div class="txt">
+      <p data-step="1">{{TEXT1}}</p>
+      <p data-step="2">{{TEXT2}}</p>
+    </div>
+    <figure class="media pic">
+      <img src="{{IMAGE}}" alt="{{IMAGE_ALT}}">
+    </figure>
+  </div>
+  <div class="foot"><span>{{CAPTION}}</span><span>{{INDEX}} / {{TOTAL}}</span></div>
+</div>
+<script>
+  HCSP.ready();
+  HCSP.on('leave', function () {
+    document.querySelectorAll('video, audio').forEach(function (m) { m.pause(); });
+  });
+</script>
+</body>
+</html>

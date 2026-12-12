@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>先通分，再相加</title>
+<base href="../">
+<style data-hcsp="base">/* HCSP base — 舞台 1280×720，安全区上下 48 / 左右 72
+   本文件会被 new-course 内联进每一页的 <style data-hcsp="base">，
+   包内不额外携带 css 文件。改这里 = 改所有页的基线。 */
+
+:root {
+  --ink: #1F2328;
+  --ink-2: #3B424B;
+  --muted: #6F7681;
+  --line: #D8DEE7;
+  --accent: #1A83F8;
+  --soft: #F4F7FB;
+  --pad-x: 72px;
+  --pad-y: 48px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 1280px;
+  height: 720px;
+  overflow: hidden;              /* 硬规则：页面不得内部滚动 */
+}
+
+body {
+  background: #FFFFFF;
+  color: var(--ink);
+  font-family: "Source Han Sans SC", "Noto Sans SC", "PingFang SC",
+               "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 24px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.page {
+  position: relative;
+  width: 1280px;
+  height: 720px;
+  padding: var(--pad-y) var(--pad-x);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- 文字阶梯 ---------- */
+h1 { font-size: 56px; line-height: 1.3; font-weight: 700; letter-spacing: -0.5px; }
+h2 { font-size: 40px; line-height: 1.35; font-weight: 700; letter-spacing: -0.3px; }
+h3 { font-size: 30px; line-height: 1.4; font-weight: 600; }
+p  { font-size: 24px; line-height: 1.75; color: var(--ink-2); }
+.lead { font-size: 28px; line-height: 1.7; color: var(--ink-2); }
+.small { font-size: 20px; line-height: 1.6; color: var(--muted); }
+.strong { font-weight: 700; color: var(--ink); }
+.accent { color: var(--accent); }
+
+/* ---------- 版式骨架 ---------- */
+.head { margin-bottom: 32px; }
+.head .kicker {
+  font-size: 18px; font-weight: 600; letter-spacing: 2px;
+  color: var(--accent); text-transform: uppercase; margin-bottom: 12px;
+}
+.body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.foot {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 16px; color: var(--muted); padding-top: 16px;
+}
+.rule { height: 1px; background: var(--line); margin: 20px 0; }
+
+/* ---------- 列表 ---------- */
+ul.bullets { list-style: none; display: flex; flex-direction: column; gap: 20px; }
+ul.bullets > li {
+  position: relative; padding-left: 34px;
+  font-size: 26px; line-height: 1.65; color: var(--ink-2);
+}
+ul.bullets > li::before {
+  content: ""; position: absolute; left: 6px; top: 15px;
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--accent); opacity: .85;
+}
+ul.bullets > li .t { color: var(--ink); font-weight: 600; }
+
+/* ---------- 卡片 / 双栏 ---------- */
+.cols { display: flex; gap: 32px; flex: 1; min-height: 0; }
+.col {
+  flex: 1; min-width: 0; background: var(--soft);
+  border: 1px solid var(--line); border-radius: 14px;
+  padding: 28px 32px; display: flex; flex-direction: column; gap: 14px;
+}
+.col h3 { font-size: 26px; }
+.col ul { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.col ul > li { font-size: 21px; line-height: 1.6; color: var(--ink-2); position: relative; padding-left: 22px; }
+.col ul > li::before {
+  content: ""; position: absolute; left: 4px; top: 13px;
+  width: 7px; height: 7px; border-radius: 2px; background: var(--muted);
+}
+
+/* ---------- 媒体 ---------- */
+figure.media {
+  flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+  background: var(--soft); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+}
+figure.media img, figure.media video {
+  max-width: 100%; max-height: 100%; object-fit: contain; display: block;
+}
+figure.media.solo img, figure.media.solo video { width: 100%; height: 100%; object-fit: cover; }
+figcaption { font-size: 17px; color: var(--muted); margin-top: 10px; }
+
+/* ---------- 强调页 ---------- */
+.statement { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
+.statement .big { font-size: 72px; line-height: 1.25; font-weight: 700; letter-spacing: -1px; }
+.statement .sub { font-size: 26px; color: var(--muted); }
+.mark { display: inline-block; background: linear-gradient(transparent 62%, rgba(26,131,248,.18) 62%); }
+
+/* ---------- 公式 ---------- */
+math { font-size: 34px; }
+.formula-box {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  background: var(--soft); border: 1px solid var(--line); border-radius: 14px;
+  padding: 32px; overflow: hidden;
+}
+
+/* ---------- 互动 ---------- */
+.quiz-q { font-size: 34px; font-weight: 600; line-height: 1.5; margin-bottom: 28px; }
+.options { display: flex; flex-direction: column; gap: 16px; }
+.opt {
+  display: flex; align-items: center; gap: 18px;
+  border: 1px solid var(--line); border-radius: 12px; padding: 18px 24px;
+  font-size: 24px; color: var(--ink-2); background: #FFFFFF;
+}
+.opt .k {
+  width: 38px; height: 38px; flex: none; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--soft); color: var(--accent); font-weight: 700; font-size: 19px;
+}
+.opt.is-right { border-color: var(--accent); background: rgba(26,131,248,.06); }
+.opt.is-right .k { background: var(--accent); color: #FFFFFF; }
+.hint { font-size: 17px; color: var(--muted); margin-top: 22px; }
+
+/* ---------- 分步揭示：只标 data-step，样式由基线提供 ---------- */
+[data-step] { opacity: 0; transition: opacity .28s ease; }
+[data-step].step-on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  [data-step] { transition: none; }
+}
+</style>
+<style data-hcsp="page">
+  .formula-box math { font-size: 46px; }
+  .steps { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; }
+  .steps p { font-size: 21px; color: var(--muted); }
+  .steps p b { color: var(--ink); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="page" data-page-id="p005">
+  <div class="head">
+    <div class="kicker">数学</div>
+    <h2>先通分，再相加</h2>
+  </div>
+  <div class="body">
+    <div class="formula-box">
+      <math display="block" data-step="1">
+        <mfrac><mn>1</mn><mn>2</mn></mfrac>
+        <mo>+</mo>
+        <mfrac><mn>1</mn><mn>3</mn></mfrac>
+        <mo>=</mo>
+        <mfrac><mn>3</mn><mn>6</mn></mfrac>
+        <mo>+</mo>
+        <mfrac><mn>2</mn><mn>6</mn></mfrac>
+        <mo>=</mo>
+        <mfrac><mn>5</mn><mn>6</mn></mfrac>
+      </math>
+    </div>
+    <div class="steps">
+      <p data-step="2"><b>第一步</b>　先通分，把分母变成同一个数。</p>
+      <p data-step="3"><b>第二步</b>　分母不变，分子相加。</p>
+    </div>
+  </div>
+  <div class="foot"><span>数学</span><span>5 / 8</span></div>
+</div>
+<script>
+  HCSP.ready();
+  HCSP.on('leave', function () {
+    document.querySelectorAll('video, audio').forEach(function (m) { m.pause(); });
+  });
+</script>
+</body>
+</html>

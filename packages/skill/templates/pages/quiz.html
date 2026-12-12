@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>{{TITLE}}</title>
+<base href="../">
+<style data-hcsp="base">{{BASE_CSS}}</style>
+<style data-hcsp="page">
+  .quiz-q { margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="page" data-page-id="{{PAGE_ID}}">
+  <div class="head">
+    <div class="kicker">{{KICKER}}</div>
+  </div>
+  <div class="body">
+    <div class="quiz-q">{{QUESTION}}</div>
+    <div class="options">
+      <div class="opt" data-step="1"><span class="k">A</span><span>{{OPTION_A}}</span></div>
+      <div class="opt" data-step="2"><span class="k">B</span><span>{{OPTION_B}}</span></div>
+      <div class="opt" data-step="3"><span class="k">C</span><span>{{OPTION_C}}</span></div>
+      <div class="opt is-right" data-step="4"><span class="k">D</span><span>{{OPTION_D}}</span></div>
+    </div>
+    <div class="hint">{{HINT}}</div>
+  </div>
+  <div class="foot"><span>{{KICKER}}</span><span>{{INDEX}} / {{TOTAL}}</span></div>
+</div>
+<script>
+  HCSP.ready();
+  HCSP.on('leave', function () {
+    document.querySelectorAll('video, audio').forEach(function (m) { m.pause(); });
+  });
+</script>
+</body>
+</html>

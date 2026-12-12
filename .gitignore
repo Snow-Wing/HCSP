@@ -1,0 +1,27 @@
+# 依赖
+node_modules/
+
+# 构建产物
+dist/
+out/
+build/
+release/
+*.tsbuildinfo
+
+# 由 package.json 生成的 Inno 版本头
+packages/player/installer/_version.iss
+
+# 日志与临时
+*.log
+npm-debug.log*
+yarn-error.log*
+.tmp/
+*.hcsp.tmp
+
+# 编辑器 / 系统
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

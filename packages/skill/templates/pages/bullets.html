@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>{{TITLE}}</title>
+<base href="../">
+<style data-hcsp="base">{{BASE_CSS}}</style>
+<style data-hcsp="page">
+  .bullets > li { font-size: 27px; }
+</style>
+</head>
+<body>
+<div class="page" data-page-id="{{PAGE_ID}}">
+  <div class="head">
+    <div class="kicker">{{KICKER}}</div>
+    <h2>{{TITLE}}</h2>
+  </div>
+  <div class="body">
+    <ul class="bullets">
+      <li data-step="1"><span class="t">{{ITEM1_T}}</span>{{ITEM1_D}}</li>
+      <li data-step="2"><span class="t">{{ITEM2_T}}</span>{{ITEM2_D}}</li>
+      <li data-step="3"><span class="t">{{ITEM3_T}}</span>{{ITEM3_D}}</li>
+      <li data-step="4"><span class="t">{{ITEM4_T}}</span>{{ITEM4_D}}</li>
+    </ul>
+  </div>
+  <div class="foot"><span>{{KICKER}}</span><span>{{INDEX}} / {{TOTAL}}</span></div>
+</div>
+<script>
+  HCSP.ready();
+  HCSP.on('leave', function () {
+    document.querySelectorAll('video, audio').forEach(function (m) { m.pause(); });
+  });
+</script>
+</body>
+</html>

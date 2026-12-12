@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>{{TITLE}}</title>
+<base href="../">
+<style data-hcsp="base">{{BASE_CSS}}</style>
+<style data-hcsp="page">
+  .col .tag { font-size: 17px; font-weight: 600; letter-spacing: 1px; color: var(--muted); }
+  .col.hi { background: #FFFFFF; border-color: var(--accent); }
+  .col.hi .tag { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="page" data-page-id="{{PAGE_ID}}">
+  <div class="head">
+    <div class="kicker">{{KICKER}}</div>
+    <h2>{{TITLE}}</h2>
+  </div>
+  <div class="body">
+    <div class="cols">
+      <div class="col" data-step="1">
+        <div class="tag">{{LEFT_TAG}}</div>
+        <h3>{{LEFT_TITLE}}</h3>
+        <ul>
+          <li>{{LEFT1}}</li>
+          <li>{{LEFT2}}</li>
+          <li>{{LEFT3}}</li>
+        </ul>
+      </div>
+      <div class="col hi" data-step="2">
+        <div class="tag">{{RIGHT_TAG}}</div>
+        <h3>{{RIGHT_TITLE}}</h3>
+        <ul>
+          <li>{{RIGHT1}}</li>
+          <li>{{RIGHT2}}</li>
+          <li>{{RIGHT3}}</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>{{KICKER}}</span><span>{{INDEX}} / {{TOTAL}}</span></div>
+</div>
+<script>
+  HCSP.ready();
+  HCSP.on('leave', function () {
+    document.querySelectorAll('video, audio').forEach(function (m) { m.pause(); });
+  });
+</script>
+</body>
+</html>
