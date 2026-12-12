@@ -126,4 +126,4 @@ HCSP/
 
 ## 下载
 
-播放器安装包见本仓库的 [Releases](https://github.com/Snow-Wing/HCSP/releases)：`HCSP-Player-Setup-0.1.4.exe`。安装后双击任意 `.hcsp` 即可播放。
+播放器安装包见本仓库的 [Releases](https://github.com/Snow-Wing/HCSP/releases)：`HCSP-Player-Setup-0.1.5.exe`。安装后双击任意 `.hcsp` 即可播放。

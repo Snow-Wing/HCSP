@@ -36,7 +36,13 @@ declare global {
   }
 }
 
-const stage = document.getElementById('stage') as HTMLIFrameElement
+const stageA = document.getElementById('stage') as HTMLIFrameElement
+const stageB = document.getElementById('stageB') as HTMLIFrameElement
+/** 双缓冲的两帧：只有一帧可见（.on），换页时另一帧在后台加载新页 */
+const frames: HTMLIFrameElement[] = [stageA, stageB]
+let curFrame = 0
+let pageToken = 0
+let shownUrl = ''
 const chromeHost = document.getElementById('chrome') as HTMLElement
 const annotHost = document.getElementById('annot') as HTMLElement
 const mask = document.getElementById('mask') as HTMLElement
@@ -197,20 +203,69 @@ apply()
 function render() {
   const page = pages[index]
   if (!page) return
-  if (stage.getAttribute('src') !== page.url) stage.src = page.url
   annot.setKey(String(index))
   ui.setPage(index)
   if (mode === 'magnifier') magnifier.sync(page.url)
+  loadPage(page.url)
 }
 
-stage.addEventListener('load', () => {
-  if (!firstShown) {
-    firstShown = true
-    // 第一帧真的画出来了才让加载窗消失 —— 在此之前关掉它就是闪一下黑屏
-    requestAnimationFrame(() => requestAnimationFrame(() => window.hcsp.firstFrame()))
+/** 一页的背景色（body 优先，其次 html，都没有就按白纸算） */
+function backdropOf(doc: Document | null): string {
+  const solid = (c: string) => !!c && c !== 'transparent' && c !== 'rgba(0, 0, 0, 0)'
+  try {
+    if (doc && doc.body) {
+      const b = getComputedStyle(doc.body).backgroundColor
+      if (solid(b)) return b
+    }
+    if (doc && doc.documentElement) {
+      const h = getComputedStyle(doc.documentElement).backgroundColor
+      if (solid(h)) return h
+    }
+  } catch {
+    /* 跨域或文档已销毁 */
   }
-  attachGestures()
-})
+  return '#FFFFFF'
+}
+
+/**
+ * 换页：新页先装进不可见的那一帧，等它真的画出来，再整帧切过去。
+ *
+ * 以前是直接改同一个 iframe 的 src：旧文档被拆掉、新文档还没画出首帧的那几帧，
+ * 露出来的是 iframe 的黑底，所以翻页会闪黑；从抽屉里跨页跳转最明显。
+ * 另外两帧的底色都跟着目标页走，就算还有一帧空档也是纸的颜色而不是黑的。
+ */
+function loadPage(url: string) {
+  if (url === shownUrl) return
+  const token = ++pageToken
+  const next = frames[1 - curFrame]
+  const done = () => {
+    if (token !== pageToken) return
+    // 等两帧：document 的 load 只说明资源到齐，首帧往往还没合成出来
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (token !== pageToken) return
+        next.style.background = backdropOf(next.contentDocument)
+        next.classList.add('on')
+        const old = frames[curFrame]
+        curFrame = 1 - curFrame
+        shownUrl = url
+        old.classList.remove('on')
+        // 旧页已经不可见了，但它还在跑定时器/播放：放掉它的文档
+        window.setTimeout(() => {
+          if (old !== frames[curFrame]) old.src = 'about:blank'
+        }, 300)
+        attachGestures()
+        if (!firstShown) {
+          firstShown = true
+          window.hcsp.firstFrame()
+        }
+      }),
+    )
+  }
+  next.addEventListener('load', done, { once: true })
+  next.classList.remove('on')
+  next.src = url
+}
 
 // ---------------------------------------------------------------------------
 // 翻页手势：鼠标单击空白处 → 下一页；触摸横向滑动 → 上一页/下一页
@@ -348,7 +403,7 @@ function bindNavGestures(
 function attachGestures() {
   let doc: Document | null = null
   try {
-    doc = stage.contentDocument
+    doc = frames[curFrame].contentDocument
   } catch {
     doc = null
   }
@@ -375,7 +430,7 @@ bindNavGestures(document, {
     const el = t as Element | null
     if (!el || typeof el.closest !== 'function') return true
     // 落在课件上：交给 iframe 里那套，避免同一下被两边各算一次
-    if (el === stage) return true
+    if (el === stageA || el === stageB) return true
     if (el.closest('#chrome, #mask')) return true
     return false
   },
