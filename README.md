@@ -73,9 +73,11 @@
 
 ---
 
-## 播放器打开流程
+## 播放器
 
-> 参考 `docs/HCSP-项目规划方案-v1.1.md` 第 2.1 节。
+使用Electron构建，HCSP格式的专属播放器，是集播放、批注、翻页功能于一身的新型播放器。
+
+### 打开流程
 
 嗅探前 64 字节 → 解析并校验 `manifest.json` → 流式计算包 hash → 缓存未命中则解压到 `userData/cache/<hash>/`（防 zip-slip、限条目数与总大小）→ 载入 `index.html` → 按 `pages[]` 挂载第一页。
 
