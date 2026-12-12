@@ -18,7 +18,7 @@
 
 ## 文件格式（摘要）
 
-> 完整字段定义与校验规则见 `packages/skill/spec/HCSP-SPEC.md`，此处列播放器与 Skill 共同依赖的骨架。详细设计见 `docs/HCSP-项目规划方案-v1.1.md` 第 0、1 节。
+> 完整字段定义与校验规则见 `packages/skill/spec/HCSP-SPEC.md`，此处列播放器与 Skill 共同依赖的骨架。
 
 ### 项目四块构成
 
