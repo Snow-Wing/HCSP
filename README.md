@@ -2,7 +2,7 @@
 
 **HCSP** —  **H**TML **C**ourse **S**lide **P**ackage ，是一套面向 AI 时代的课件格式与播放生态：把一份课件打包成单个 `.hcsp` 文件（标准 ZIP），由桌面播放器打开、全屏演示、触摸一体机批注。文件后缀 `.hcsp`，MIME 类型 `application/vnd.hcsp+zip`。
 
-> 本仓库是一个 monorepo，包含三个部分：格式与规范（`docs/`）、桌面播放器（`packages/player/`）、AI 生成/转换 Skill（`packages/skill/`）。
+> 本仓库是一个 monorepo，包含三个部分：格式与规范、桌面播放器（`packages/player/`）、AI 生成/转换 Skill（`packages/skill/`）。
 
 ---
 
