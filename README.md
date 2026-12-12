@@ -109,10 +109,7 @@
 ```
 HCSP/
 ├── README.md
-├── docs/                        # 规范与设计文档
-│   ├── HCSP-项目规划方案-v1.1.md
-│   ├── HCSP-播放器-UI规范.md
-│   └── HCSP-播放器-技术路线.md
+│
 ├── packages/
 │   ├── player/                  # HCSP Player：Electron + TypeScript 桌面播放器
 │   └── skill/                   # HCSP Skill：生成 / 转换 Skill 包
