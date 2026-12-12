@@ -83,8 +83,6 @@
 
 解压到磁盘而非自定义协议直读 ZIP 的原因：`<video>` 拖动进度条依赖 Range 请求，协议不支持会踩「视频不能快进」；解压后相对路径、ES Module、字体、Worker 全是原生语义。
 
-播放器 UI 层级与状态、行为见 `docs/HCSP-播放器-UI规范.md`；实现选型与难点见 `docs/HCSP-播放器-技术路线.md`。
-
 ---
 
 ## AI Skill
