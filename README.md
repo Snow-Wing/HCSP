@@ -110,6 +110,9 @@
 HCSP/
 ├── README.md
 │
+├── plan/
+│   └── HCSP-项目规划方案-v1.1.md   # 格式 / 播放器 / Skill 的完整规划方案
+│
 ├── packages/
 │   ├── player/                  # HCSP Player：Electron + TypeScript 桌面播放器
 │   └── skill/                   # HCSP Skill：生成 / 转换 Skill 包
