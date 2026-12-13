@@ -24,42 +24,18 @@ export const selectOff = `<svg viewBox="0 0 24 24" width="24" height="24"><g tra
 export const selectOn = `<svg viewBox="0 0 24 24" width="24" height="24"><g transform="translate(6.2 2.6) ${NUDGE_SELECT}"><path d="M 0 15.4 L 3.8 11.8 L 6 17 L 8.4 15.9 L 6.2 10.7 L 11.6 10.2 L 0 0 L 0 15.4 Z" fill="${INK}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/></g></svg>`
 
 /**
- * 笔：杆与尖之间那道 1.8px 的缝不是描边，是"什么都不画"。
- * 实心态下笔尖整体沿对角线后退让位，所以 on 态的杆比 off 态短一截。
+ * 笔：圆尾、平头的笔身 + 五边形笔尖，先在竖直方向画，再整体旋转 45°。
+ * 未选中：笔身与笔尖共边，分界线就是那条灰色描边；
+ * 选中：笔身与笔尖各自向内缩 0.6，留出一条透明的缝，避免两块填色连在一起。
  */
-const PEN_BODY_OFF = 'M 18.97 5.76333 L 5.76333 18.97 L 0 13.2067 L 13.2067 0 L 18.97 5.76333 Z'
-const PEN_TIP_OFF =
-  'M 7.34246 3.31026 C 8.38468 4.35248 8.21746 5.14192 6.84079 5.67859 L 1.48579 7.79026 C 0.109126 8.32692 -0.310874 7.90692 0.225793 6.53026 L 2.33746 1.17526 C 2.87413 -0.20141 3.66357 -0.368632 4.70579 0.67359 L 7.34246 3.31026 Z'
-const PEN_BODY_ON = 'M 17 5 L 4.99991 17 L 0 12 L 11.9999 0 L 17 5 Z'
-const PEN_TIP_ON =
-  'M 0.968894 7.5 C -0.407773 8.03666 -0.068008 6.8767 0.468659 5.50004 L 1.96879 2.49999 L 3.46892 0 L 5.4689 2 L 7.46887 4.00001 C 8.07442 4.60556 7.82071 4.81074 7.46866 5 C 7.21479 5.13647 7.04547 5.27517 6.46867 5.50002 L 0.968894 7.5 Z'
+const PEN_BODY = 'M9.2 16.8 L9.2 4.8 A2.8 2.8 0 0 1 14.8 4.8 L14.8 16.8 Z'
+const PEN_TIP = 'M9.8 16.8 L9.8 19.2 L12 21.6 L14.2 19.2 L14.2 16.8 Z'
+const PEN_BODY_FILL = 'M9.2 16.2 L9.2 4.8 A2.8 2.8 0 0 1 14.8 4.8 L14.8 16.2 Z'
+const PEN_TIP_FILL = 'M9.8 17.6 L9.8 19.2 L12 21.6 L14.2 19.2 L14.2 17.6 Z'
 
-/**
- * 笔的补偿分两部分：
- *  1) 实测 bbox 中心偏右上（off +1.74/−1.74，on +1.25/−1.43），取两态共用值，切换时不横跳；
- *  2) 图标从 28 缩到 24 后按 24/28 缩放，再往左让约 2.8px —— 笔是斜的、视觉重心偏右，
- *     这样它与左边选择、右边橡皮的墨迹间距才一样（33px / 32px，原来 34px / 29px）。
- *     居中在几何上"正确"，但看上去会挤橡皮，所以这里按墨迹间距而不是按 bbox 中心对。
- */
-const NUDGE_PEN = 'translate(-5.33 1)'
+export const penOff = `<svg viewBox="0 0 24 24" width="32" height="32" fill="none"><g transform="translate(-2.75 0.75) rotate(45 12 12)" stroke="${INK}" stroke-linejoin="round" stroke-linecap="round"><path d="${PEN_BODY}" stroke-width="1.6"/><path d="${PEN_TIP}" stroke-width="1.6"/></g></svg>`
 
-export const penOff = `<svg viewBox="0 0 28 28" width="24" height="24"><g transform="${NUDGE_PEN}"><g transform="translate(7.8 1.2)">${line(
-  PEN_BODY_OFF,
-  2.1,
-)}</g><g transform="translate(4.7 15.3)">${line(PEN_TIP_OFF, 2.1)}</g></g></svg>`
-
-/**
- * 笔尖取当前颜色 —— 只有这一处例外，其余图标两态同色。
- *
- * 浅色（尤其纯白）贴在 92% 白的工具条上会糊成一片，得给一圈对比边；
- * 但这圈边**必须在原轮廓以内**，不能往外扩 —— 往外扩笔尖就变粗了（做过一版 4.05，涨了近 2px，肉眼立刻看出来）。
- *
- * 做法是同一路径画两层：
- *   ① 底：stroke 2.1（深色时 = 笔色，浅色时 = 护圈色）—— 这层决定轮廓，与原来一模一样；
- *   ② 面：fill + stroke 0.35，用笔色把 ① 的内侧盖住，只留下最外 0.87 的 ① 露出来。
- * 于是深色笔 = 纯色笔尖（① ② 同色，轮廓还是 2.1）；浅色笔 = 同轮廓、最外 0.87 是一圈灰边。
- */
-export const penOn = `<svg viewBox="0 0 28 28" width="24" height="24"><g transform="${NUDGE_PEN}"><g transform="translate(9.5 1.5)"><path d="${PEN_BODY_ON}" fill="${INK}" stroke="${INK}" stroke-width="2.1" stroke-linejoin="round"/></g><g transform="translate(4 16)"><path d="${PEN_TIP_ON}" fill="none" style="stroke:var(--pen-ring,var(--pen-color,#FF1200))" stroke-width="2.1" stroke-linejoin="round"/><path d="${PEN_TIP_ON}" fill="var(--pen-color,#FF1200)" style="stroke:var(--pen-color,#FF1200)" stroke-width="0.35" stroke-linejoin="round"/></g></g></svg>`
+export const penOn = `<svg viewBox="0 0 24 24" width="32" height="32" fill="none"><g transform="translate(-2.75 0.75) rotate(45 12 12)"><path d="${PEN_BODY_FILL}" fill="${INK}"/><path d="${PEN_TIP_FILL}" fill="var(--pen-ring,var(--pen-color,#FF1200))" style="stroke:var(--pen-ring,var(--pen-color,#FF1200))" stroke-width="0.6" stroke-linejoin="round"/><path d="${PEN_TIP_FILL}" fill="var(--pen-color,#FF1200)" style="stroke:var(--pen-color,#FF1200)" stroke-width="0.2" stroke-linejoin="round"/></g></svg>`
 
 /** 橡皮：只填轮廓段，底边与分界线仍是线 */
 const ERASER_BODY =
