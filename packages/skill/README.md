@@ -102,7 +102,3 @@ sha256sum /tmp/a.hcsp /tmp/b.hcsp      # 两个必须完全相同
 - 需要人眼复核溢出时，打开 `preview.html` 逐页看即可
 
 ---
-
-## 作为 WorkBuddy Skill 安装
-
-把整个 `hcsp-skill/` 目录放到 `~/.workbuddy/skills/hcsp/`，`SKILL.md` 的 frontmatter 已就绪。之后说"做一份关于 XX 的课件"即可触发。
