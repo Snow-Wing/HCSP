@@ -17,10 +17,10 @@
   --pen-ring: var(--pen-color);
 
   /* 材质：白底 + 背景模糊。
-     不透明度按"白色要认得出来"定的 —— 55~68% 时白笔的白和背景的米白糊成一片，
-     分不清控件是白还是透；86~92% 才有"这是一块白"的确定感，还留一点背景透出来。 */
-  --surf-bar: rgba(255, 255, 255, 0.92);
-  --surf-float: rgba(255, 255, 255, 0.86);
+     0.62 是"看得见控件、但明显能透出课件"的档位：底部工具条与两侧浮标都走这一档，
+     白底页上靠描边和阴影留轮廓，深色页上不会糊成一块实心白。 */
+  --surf-bar: rgba(255, 255, 255, 0.62);
+  --surf-float: rgba(255, 255, 255, 0.6);
   --surf-pop: rgba(255, 255, 255, 0.94);
   /* 边也跟着改：底色提到 90% 以上后，白描边已经看不见了，改用极淡的灰边留住轮廓 */
   --line-soft: rgba(0, 0, 0, 0.055);
@@ -448,30 +448,31 @@ body.quitting .bar {
   background: rgba(255, 255, 255, 0.45);
 }
 
-/* 收起态柄 56×44：上圆下直角 —— 语义上是从底边长出来的。
+/* 收起态柄 56×30：上圆下直角 —— 语义上是从底边长出来的。
+   贴底（bottom: 0）且压扁到 30：收起时只占一条窄边，尽量不挡课件。
    它是 .bar 的兄弟而不是子元素：条往下滑走时，它要从屏幕边缘反着升上来。
    居中靠 left:50% + 负半宽（56/2 = 28）：原来写的 -60 让柄整体偏左 32px，
    跟板中板卷轴（.board-strip，居中线=窗口中线）对不上 —— 两个"居中"只能有一个 */
 .handle {
   position: fixed;
   left: 50%;
-  bottom: 5px;
+  bottom: 0;
   margin-left: -28px;
   width: 56px;
-  height: 44px;
+  height: 30px;
   padding: 0;
   border: 1px solid var(--line-soft);
   border-bottom: 0;
-  border-radius: 12px 12px 0 0;
+  border-radius: 10px 10px 0 0;
   background: var(--surf-bar);
   backdrop-filter: blur(28px);
   -webkit-backdrop-filter: blur(28px);
-  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
   display: grid;
   place-items: center;
   cursor: pointer;
   z-index: 8;
-  transform: translateY(calc(100% + 6px));
+  transform: translateY(100%);
   opacity: 0;
   pointer-events: none;
   transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.16s ease;

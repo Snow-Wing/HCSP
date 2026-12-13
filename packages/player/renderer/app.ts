@@ -44,6 +44,8 @@ const frames: HTMLIFrameElement[] = [stageA, stageB]
 let curFrame = 0
 let pageToken = 0
 let shownUrl = ''
+/** 每帧"延迟置空"的定时器：这一帧被下一次翻页复用时必须取消，否则会冲掉新页 */
+const blankTimers = new WeakMap<HTMLIFrameElement, number>()
 const chromeHost = document.getElementById('chrome') as HTMLElement
 const annotHost = document.getElementById('annot') as HTMLElement
 const mask = document.getElementById('mask') as HTMLElement
@@ -289,6 +291,33 @@ function backdropOf(doc: Document | null): string {
   return '#FFFFFF'
 }
 
+/** 取消某一帧的"延迟置空" */
+function cancelBlank(frame: HTMLIFrameElement) {
+  const t = blankTimers.get(frame)
+  if (t) {
+    window.clearTimeout(t)
+    blankTimers.delete(frame)
+  }
+}
+
+/**
+ * 旧页不可见后放掉它的文档（停媒体、停定时器）。
+ *
+ * 只在"这一帧确实还停在旧页"时才置空：如果它已经被下一次翻页复用来加载新页，
+ * 置空会把新页的导航取消，随后 done() 会把一帧 about:blank 当新页切上去 ——
+ * 表现就是翻页翻到一半，整页突然全白。
+ */
+function scheduleBlank(frame: HTMLIFrameElement, url: string) {
+  cancelBlank(frame)
+  const t = window.setTimeout(() => {
+    blankTimers.delete(frame)
+    if (frame.classList.contains('on')) return
+    if (!url || frame.src !== url) return
+    frame.src = 'about:blank'
+  }, 300)
+  blankTimers.set(frame, t)
+}
+
 /**
  * 换页：新页先装进不可见的那一帧，等它真的画出来，再整帧切过去。
  *
@@ -300,22 +329,25 @@ function loadPage(url: string) {
   if (url === shownUrl) return
   const token = ++pageToken
   const next = frames[1 - curFrame]
+  cancelBlank(next)
   const done = () => {
     if (token !== pageToken) return
     // 等两帧：document 的 load 只说明资源到齐，首帧往往还没合成出来
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         if (token !== pageToken) return
+        // 这一帧可能已经被上一页的"延迟置空"导航成 about:blank 了：
+        // 切过去就是一整页白屏（这正是"翻着翻着突然一页全白"的来源），宁可停在旧页
+        if (!next.src || next.src.startsWith('about:')) return
         next.style.background = backdropOf(next.contentDocument)
         next.classList.add('on')
         const old = frames[curFrame]
+        const prevUrl = shownUrl
         curFrame = 1 - curFrame
         shownUrl = url
         old.classList.remove('on')
         // 旧页已经不可见了，但它还在跑定时器/播放：放掉它的文档
-        window.setTimeout(() => {
-          if (old !== frames[curFrame]) old.src = 'about:blank'
-        }, 300)
+        scheduleBlank(old, prevUrl)
         // 新页从第 0 步开始；enter 在 step 之前，页面拿到 pageIndex 再收 step
         stepTotal = Math.max(stepTotal, countSteps(next.contentDocument))
         stepIndex = 0
