@@ -1,6 +1,6 @@
 {
   "name": "hcsp-player",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "private": true,
   "description": "HCSP 课件播放器",
   "main": "dist/main.js",
@@ -17,7 +17,7 @@
     "@types/yauzl": "^2.10.3",
     "electron": "45.7.0",
     "esbuild": "^0.24.0",
-    "rcedit": "^5.0.2",
+    "resedit": "^3.1.1",
     "typescript": "^5.7.2"
   },
   "dependencies": {

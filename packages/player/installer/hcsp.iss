@@ -46,6 +46,15 @@ Name: "chinesesimp"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
 [Files]
 Source: "..\build\app\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[InstallDelete]
+; 0.1.6 起裁掉了这些运行时文件。覆盖安装时要把旧版留下的删掉，
+; 否则升级后的目录还是原来的大小（安装包小了，装机体积没小）。
+Type: files; Name: "{app}\dxcompiler.dll"
+Type: files; Name: "{app}\vk_swiftshader.dll"
+Type: files; Name: "{app}\vk_swiftshader_icd.json"
+Type: files; Name: "{app}\vulkan-1.dll"
+Type: files; Name: "{app}\LICENSES.chromium.html"
+
 [Icons]
 ; 只建开始菜单项。不建桌面快捷方式：老师是从课件文件进，不是从图标进
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\{#AppExe}"
