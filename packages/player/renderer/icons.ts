@@ -4,7 +4,7 @@
  * 因为"线变块"已经把选中说完了，再加底色就是两条信号打架。
  */
 
-const INK = '#6F7681'
+const INK = '#3F444B'
 
 const line = (d: string, w = 1.6, color = INK) =>
   `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`
@@ -34,10 +34,16 @@ const PEN_BODY_ON = 'M 17 5 L 4.99991 17 L 0 12 L 11.9999 0 L 17 5 Z'
 const PEN_TIP_ON =
   'M 0.968894 7.5 C -0.407773 8.03666 -0.068008 6.8767 0.468659 5.50004 L 1.96879 2.49999 L 3.46892 0 L 5.4689 2 L 7.46887 4.00001 C 8.07442 4.60556 7.82071 4.81074 7.46866 5 C 7.21479 5.13647 7.04547 5.27517 6.46867 5.50002 L 0.968894 7.5 Z'
 
-/** 笔的补偿：实测 bbox 中心偏右上 (off +1.74/−1.74，on +1.25/−1.43)，取两态共用值，切换时不横跳 */
-const NUDGE_PEN = 'translate(-1.5 1.6)'
+/**
+ * 笔的补偿分两部分：
+ *  1) 实测 bbox 中心偏右上（off +1.74/−1.74，on +1.25/−1.43），取两态共用值，切换时不横跳；
+ *  2) 图标从 28 缩到 24 后按 24/28 缩放，再往左让约 2.8px —— 笔是斜的、视觉重心偏右，
+ *     这样它与左边选择、右边橡皮的墨迹间距才一样（33px / 32px，原来 34px / 29px）。
+ *     居中在几何上"正确"，但看上去会挤橡皮，所以这里按墨迹间距而不是按 bbox 中心对。
+ */
+const NUDGE_PEN = 'translate(-5.33 1)'
 
-export const penOff = `<svg viewBox="0 0 28 28" width="28" height="28"><g transform="${NUDGE_PEN}"><g transform="translate(7.8 1.2)">${line(
+export const penOff = `<svg viewBox="0 0 28 28" width="24" height="24"><g transform="${NUDGE_PEN}"><g transform="translate(7.8 1.2)">${line(
   PEN_BODY_OFF,
   2.1,
 )}</g><g transform="translate(4.7 15.3)">${line(PEN_TIP_OFF, 2.1)}</g></g></svg>`
@@ -53,7 +59,7 @@ export const penOff = `<svg viewBox="0 0 28 28" width="28" height="28"><g transf
  *   ② 面：fill + stroke 0.35，用笔色把 ① 的内侧盖住，只留下最外 0.87 的 ① 露出来。
  * 于是深色笔 = 纯色笔尖（① ② 同色，轮廓还是 2.1）；浅色笔 = 同轮廓、最外 0.87 是一圈灰边。
  */
-export const penOn = `<svg viewBox="0 0 28 28" width="28" height="28"><g transform="${NUDGE_PEN}"><g transform="translate(9.5 1.5)"><path d="${PEN_BODY_ON}" fill="${INK}" stroke="${INK}" stroke-width="2.1" stroke-linejoin="round"/></g><g transform="translate(4 16)"><path d="${PEN_TIP_ON}" fill="none" style="stroke:var(--pen-ring,var(--pen-color,#FF1200))" stroke-width="2.1" stroke-linejoin="round"/><path d="${PEN_TIP_ON}" fill="var(--pen-color,#FF1200)" style="stroke:var(--pen-color,#FF1200)" stroke-width="0.35" stroke-linejoin="round"/></g></g></svg>`
+export const penOn = `<svg viewBox="0 0 28 28" width="24" height="24"><g transform="${NUDGE_PEN}"><g transform="translate(9.5 1.5)"><path d="${PEN_BODY_ON}" fill="${INK}" stroke="${INK}" stroke-width="2.1" stroke-linejoin="round"/></g><g transform="translate(4 16)"><path d="${PEN_TIP_ON}" fill="none" style="stroke:var(--pen-ring,var(--pen-color,#FF1200))" stroke-width="2.1" stroke-linejoin="round"/><path d="${PEN_TIP_ON}" fill="var(--pen-color,#FF1200)" style="stroke:var(--pen-color,#FF1200)" stroke-width="0.35" stroke-linejoin="round"/></g></g></svg>`
 
 /** 橡皮：只填轮廓段，底边与分界线仍是线 */
 const ERASER_BODY =
@@ -88,20 +94,20 @@ export const magnifierOn = `<svg viewBox="0 0 24 24" width="24" height="24"><cir
 const BOARD_SCREEN =
   'M 18 0 L 18 11 C 18 11.3511 17.9076 11.696 17.732 12 C 17.5565 12.304 17.304 12.5565 17 12.7321 C 16.696 12.9076 16.3511 13 16 13 L 2 13 C 1.64893 13 1.30404 12.9076 1 12.7321 C 0.695961 12.5565 0.443486 12.304 0.267949 12 C 0.0924125 11.696 0 11.3511 0 11 L 0 0'
 
-export const boardOff = `<svg viewBox="0 0 24 24" width="24" height="24"><g transform="translate(2 3)">${line(
+export const boardOff = `<svg viewBox="0 0 24 24" width="24" height="24"><g transform="translate(3.5 3)">${line(
   'M 0 0 L 20 0',
-)}</g><g transform="translate(3 3)">${line(BOARD_SCREEN)}</g><g transform="translate(7 16)">${line(
+)}</g><g transform="translate(4.5 3)">${line(BOARD_SCREEN)}</g><g transform="translate(8.5 16)">${line(
   'M 0 5 L 5 0 L 10 5',
 )}</g></svg>`
 
-export const boardOn = `<svg viewBox="0 0 24 24" width="24" height="24"><g transform="translate(2 3)">${line(
+export const boardOn = `<svg viewBox="0 0 24 24" width="24" height="24"><g transform="translate(3.5 3)">${line(
   'M 0 0 L 20 0',
-)}</g><g transform="translate(3 3)"><path d="${BOARD_SCREEN}" fill="${INK}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/></g><g transform="translate(7 16)">${line(
+)}</g><g transform="translate(4.5 3)"><path d="${BOARD_SCREEN}" fill="${INK}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/></g><g transform="translate(8.5 16)">${line(
   'M 0 5 L 5 0 L 10 5',
 )}</g></svg>`
 
 /** 展开 / 收起：只有一态，永不实心 */
-export const chevronDown = `<svg viewBox="0 0 24 24" width="24" height="24"><g transform="translate(6 9)">${line(
+export const chevronDown = `<svg viewBox="0 0 24 24" width="24" height="24"><g transform="translate(7.5 9)">${line(
   'M 0 0 L 6 6 L 12 0',
   1.7,
 )}</g></svg>`

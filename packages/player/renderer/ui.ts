@@ -128,7 +128,7 @@ export class Chrome {
       <div class="bar">
         <div class="tools">
           <button class="tool" data-tool="select" aria-label="选择">${two(selectOff, selectOn)}</button>
-          <button class="tool" data-tool="pen" aria-label="笔">${two(penOff, penOn, 'ic-28')}</button>
+          <button class="tool" data-tool="pen" aria-label="笔">${two(penOff, penOn)}</button>
           <button class="tool" data-tool="eraser" aria-label="橡皮">${two(eraserOff, eraserOn)}</button>
           <button class="tool" data-tool="magnifier" aria-label="放大镜">${two(magnifierOff, magnifierOn)}</button>
           <button class="tool" data-tool="board" aria-label="板中板">${two(boardOff, boardOn)}</button>
