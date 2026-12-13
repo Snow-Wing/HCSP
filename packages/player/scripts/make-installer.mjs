@@ -40,4 +40,18 @@ if (r.error) {
   console.error('\n没找到 Inno Setup（ISCC.exe）。装一个 6 或 7 都行，或把它加进 PATH。')
   process.exit(1)
 }
+
+// 工作区目录自带 Low 完整性标签，编译出的安装包会继承它；Windows 按镜像标签
+// 把进程压到 Low，连 %TEMP% 都写不了 —— 用户看到的是「无法创建目录
+// is-XXXX.tmp，错误 5：拒绝访问」。和 build.mjs 对 HCSPPlayer.exe 的处理一致，
+// 把安装包提到 Medium。
+if (r.status === 0 && process.platform === 'win32') {
+  const setup = path.join(root, 'release', `HCSP-Player-Setup-${pkg.version}.exe`)
+  try {
+    spawnSync('icacls', [setup, '/setintegritylevel', 'Medium'], { stdio: 'ignore' })
+  } catch {
+    /* 不在工作区或没有 icacls 时忽略 */
+  }
+}
+
 process.exit(r.status ?? 1)
