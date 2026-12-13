@@ -100,5 +100,3 @@ sha256sum /tmp/a.hcsp /tmp/b.hcsp      # 两个必须完全相同
 - Python 3.9+，只用标准库（`zipfile` / `hashlib` / `json`）
 - 不需要 Node、不需要浏览器即可打包；`validate` 是静态检查
 - 需要人眼复核溢出时，打开 `preview.html` 逐页看即可
-
----
