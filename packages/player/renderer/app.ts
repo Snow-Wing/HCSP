@@ -26,6 +26,7 @@ declare global {
     hcsp: {
       onInit: (cb: (d: InitPayload) => void) => void
       onNavigate: (cb: (d: { index: number; total: number }) => void) => void
+      onIntent: (cb: (d: { delta: 1 | -1 }) => void) => void
       firstFrame: () => void
       next: () => void
       prev: () => void
@@ -53,6 +54,10 @@ let mode: Mode = 'presenting'
 let boardOn = false
 let firstShown = false
 let k = 1
+
+/** 当前页走到第几步（0 = 一步未点亮），以及本页总步数 */
+let stepIndex = 0
+let stepTotal = 0
 
 /** 舞台等比缩放：留黑边，不拉伸 —— 拉伸会让圆变椭圆，批注也跟着歪 */
 function fit() {
@@ -200,12 +205,69 @@ apply()
 // 翻页
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// 页内分步
+//
+// 宿主不直接改 iframe 的 DOM：运行时装在页面主世界，双方只用 postMessage 说话。
+// 这样页面即使来自别的 origin，分步也照常工作。
+// ---------------------------------------------------------------------------
+
+function postToFrame(msg: Record<string, unknown>) {
+  const frame = frames[curFrame]
+  if (!frame) return
+  try {
+    frame.contentWindow?.postMessage({ __hcsp: 1, ...msg }, '*')
+  } catch {
+    /* 文档已经没了 */
+  }
+}
+
+/** 页面里 data-step 的最大值。manifest 的 steps 由脚本算，这里只做兜底。 */
+function countSteps(doc: Document | null): number {
+  if (!doc) return 0
+  try {
+    let max = 0
+    doc.querySelectorAll('[data-step]').forEach((el) => {
+      const v = Number(el.getAttribute('data-step')) || 0
+      if (v > max) max = v
+    })
+    return max
+  } catch {
+    return 0
+  }
+}
+
+function setStep(n: number) {
+  stepIndex = Math.max(0, Math.min(n, stepTotal))
+  postToFrame({ type: 'step', n: stepIndex })
+}
+
+/**
+ * "下一页"的真实含义：本页还有步就先走一步，走完才翻页；"上一页"对称。
+ * 键盘、滚轮、点击、滑动都从这里进。控件上的翻页箭头与抽屉是显式的
+ * "翻页"，直接走 next/prev，不推进分步。
+ */
+function intent(delta: 1 | -1) {
+  if (delta > 0) {
+    if (stepIndex < stepTotal) setStep(stepIndex + 1)
+    else window.hcsp.next()
+  } else if (stepIndex > 0) {
+    setStep(stepIndex - 1)
+  } else {
+    window.hcsp.prev()
+  }
+}
+
 function render() {
   const page = pages[index]
   if (!page) return
+  // 离开上一页：先让页面收到 leave（停媒体），再换文档
+  postToFrame({ type: 'leave' })
   annot.setKey(String(index))
   ui.setPage(index)
   if (mode === 'magnifier') magnifier.sync(page.url)
+  stepIndex = 0
+  stepTotal = page.steps ?? 0
   loadPage(page.url)
 }
 
@@ -254,6 +316,11 @@ function loadPage(url: string) {
         window.setTimeout(() => {
           if (old !== frames[curFrame]) old.src = 'about:blank'
         }, 300)
+        // 新页从第 0 步开始；enter 在 step 之前，页面拿到 pageIndex 再收 step
+        stepTotal = Math.max(stepTotal, countSteps(next.contentDocument))
+        stepIndex = 0
+        postToFrame({ type: 'enter', page: index + 1 })
+        postToFrame({ type: 'step', n: 0 })
         attachGestures()
         if (!firstShown) {
           firstShown = true
@@ -283,8 +350,7 @@ function nav(delta: 1 | -1) {
   const now = Date.now()
   if (now < navLock) return
   navLock = now + NAV_GAP
-  if (delta > 0) window.hcsp.next()
-  else window.hcsp.prev()
+  intent(delta)
 }
 
 /**
@@ -448,6 +514,18 @@ window.hcsp.onNavigate((d) => {
   render()
 })
 
+// 键盘/翻页笔的意图：先走步，走完翻页
+window.hcsp.onIntent((d) => intent(d.delta))
+
+// 页面里调 HCSP.go(n)：n 与 HCSP.pageIndex 一致，从 1 起
+window.addEventListener('message', (e: MessageEvent) => {
+  const d = e.data as { __hcsp?: number; type?: string; page?: number } | null
+  if (!d || d.__hcsp !== 1 || d.type !== 'go') return
+  if (!frames.some((f) => f.contentWindow === e.source)) return
+  const n = Number(d.page)
+  if (Number.isFinite(n) && n >= 1 && n <= pages.length) window.hcsp.goto(n - 1)
+})
+
 // 抽屉展开时，点课件那边任意位置收起抽屉（抽屉自己提供翻页入口）
 mask.addEventListener('click', () => ui.setDrawer('none'))
 
@@ -467,6 +545,8 @@ annot.setScale(k)
   ui,
   magnifier,
   touch: navigator.maxTouchPoints,
+  state: () => ({ index, stepIndex, stepTotal }),
+  intent,
 }
 
 // 控件不参与 Tab 焦点环：讲台上没人用键盘选控件

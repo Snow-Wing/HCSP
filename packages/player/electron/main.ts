@@ -10,6 +10,20 @@ import { openPackage } from './lib/open'
 
 const APP_TITLE = 'HCSP Player'
 
+interface StagePage {
+  index: number
+  title: string
+  url: string
+  /** 本页的步数（data-step 的最大值），0 = 不分步 */
+  steps: number
+}
+
+interface StageInit {
+  pages: StagePage[]
+  index: number
+  title: string
+}
+
 /** 只认 .hcsp 结尾的参数。开发时的 "." 与各种开关都会被滤掉。 */
 function findTarget(argv: string[]): string | null {
   for (let i = argv.length - 1; i >= 0; i--) {
@@ -104,7 +118,7 @@ function createSplash(file: string): BrowserWindow {
   return win
 }
 
-function createStageWindow(): BrowserWindow {
+function createStageWindow(init: StageInit): BrowserWindow {
   const win = new BrowserWindow({
     show: false,
     frame: false,
@@ -118,8 +132,18 @@ function createStageWindow(): BrowserWindow {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
+      // 让 preload 也跑进课件 iframe：页面里的 HCSP 运行时必须在页面自己的
+      // <script> 之前就位，否则 HCSP.ready() 还是会抛 ReferenceError。
+      // 顶层 preload 会按 isMainFrame 分支，课件页拿不到播放器 API。
+      nodeIntegrationInSubFrames: true,
       backgroundThrottling: false,
     },
+  })
+
+  // 必须先挂监听再 loadFile：本地壳页可能在下一次 tick 就加载完，
+  // 事后再 once('did-finish-load') 会永远等不到，页面收不到 init（白屏）。
+  win.webContents.once('did-finish-load', () => {
+    win.webContents.send('hcsp:init', init)
   })
 
   win.loadFile(path.join(__dirname, 'index.html'))
@@ -145,10 +169,11 @@ function createStageWindow(): BrowserWindow {
     }
     if (next) {
       event.preventDefault()
-      moveTo(currentIndex + 1)
+      // 交给渲染进程判断：本页还有步就先走一步，走完了才翻页
+      win.webContents.send('hcsp:intent', { delta: 1 })
     } else if (prev) {
       event.preventDefault()
-      moveTo(currentIndex - 1)
+      win.webContents.send('hcsp:intent', { delta: -1 })
     } else if (key === 'Home') {
       event.preventDefault()
       moveTo(0)
@@ -228,28 +253,30 @@ async function boot(file: string) {
     fileName: path.basename(file),
   })
 
-  stageWin = createStageWindow()
-
   const pages = manifest.pages.map((p) => ({
     index: p.index,
     title: p.title || '',
     url: pathToFileURL(path.join(root, ...p.path.split('/'))).href,
+    steps: p.steps ?? 0,
   }))
 
-  await new Promise<void>((resolve) => {
+  const init: StageInit = {
+    pages,
+    index: 0,
+    title: manifest.meta?.title || path.basename(file, '.hcsp'),
+  }
+
+  // 先挂首帧监听再建窗口：壳页可能加载得比 Promise 构造还快
+  const firstFrame = new Promise<void>((resolve) => {
     const timer = setTimeout(() => resolve(), 1800)
     ipcMain.once('hcsp:first-frame', () => {
       clearTimeout(timer)
       resolve()
     })
-    stageWin!.webContents.once('did-finish-load', () => {
-      stageWin?.webContents.send('hcsp:init', {
-        pages,
-        index: 0,
-        title: manifest?.meta?.title || path.basename(file, '.hcsp'),
-      })
-    })
   })
+
+  stageWin = createStageWindow(init)
+  await firstFrame
 
   if (!stageWin || stageWin.isDestroyed()) return
 

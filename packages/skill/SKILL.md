@@ -124,6 +124,19 @@ dist/
 
 基线样式已提供 `[data-step]{opacity:0}` 与 `[data-step].step-on{opacity:1}`，运行时负责点亮。每页 1–4 步；超过 4 步说明该拆页。
 
+**按键语义由播放器负责**：按一次「下一页」（↓ / PageDown / →）只点亮下一步，**步数走完再按才翻页**；「上一页」先退步，退到 0 再回上一页。页面里不写按键逻辑。
+
+要让某一步才开始播视频（或做别的动作），用 `HCSP.on('step')` —— 它拿到的 `n` 是当前步号，从 0 起：
+
+```html
+<div data-step="1"><video id="v" src="resource/video/demo.mp4" poster="resource/picture/poster.png" controls></video></div>
+<script>
+  HCSP.ready();
+  HCSP.on('step', function (n) { if (n >= 1) document.getElementById('v').play(); });
+  HCSP.on('leave', function () { document.getElementById('v').pause(); });
+</script>
+```
+
 ## 修复循环
 
 `validate` 报错时按报告改，**最多 3 轮**。3 轮仍不过，停下来把阻塞原因如实写进报告，不要硬凑、不要绕过校验改数据。

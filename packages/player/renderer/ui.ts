@@ -32,6 +32,8 @@ export interface PageRef {
   index: number
   title: string
   url: string
+  /** 本页步数（data-step 的最大值），0 = 不分步 */
+  steps?: number
 }
 
 export interface UiHooks {
