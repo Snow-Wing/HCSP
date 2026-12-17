@@ -41,7 +41,7 @@
 课件.hcsp
 ├── mimetype          首条目 · STORED · 魔数（文件头）
 ├── manifest.json     元数据 · 页数/页序/资源清单
-├── index.html        引导壳
+├── index.html        主入口（引导壳）
 ├── pages/            正文 · 一页一文件 p001.html
 ├── resource/
 │   ├── video/  audio/  picture/  font/  lib/
