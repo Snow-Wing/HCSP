@@ -1,5 +1,12 @@
 import type { OpenResult, StageName } from '../../shared/types'
-import { cacheDir, ensureCacheParent, findCached } from './cache'
+import {
+  abortCache,
+  beginCache,
+  cacheOwnerMarker,
+  CACHE_OWNER_FILE,
+  markCacheHidden,
+  type CacheEntry,
+} from './cache'
 import { ManifestError, readManifest } from './manifest'
 import { sniff } from './sniff'
 import { assertPackageShape, ExtractError, extract, hashFile } from './unzip'
@@ -10,8 +17,8 @@ export interface OpenOptions {
 }
 
 /**
- * 打开一个 .hcsp：嗅探 → 校验 → 命中缓存或解压 → 读 manifest。
- * 每一步都先报阶段再干活 —— 加载窗的文字必须是"正在做什么"，不是"刚做完什么"。
+ * 打开一个 .hcsp：嗅探 → 校验 → 准备本次解压目录 → 解压 → 读 manifest。
+ * 每次解压到同目录隐藏缓存（不可写时回退 LocalAppData temp），结束放映由主进程删除。
  */
 export async function openPackage(file: string, opts: OpenOptions): Promise<OpenResult> {
   opts.onStage('read')
@@ -36,25 +43,44 @@ export async function openPackage(file: string, opts: OpenOptions): Promise<Open
   }
   if (opts.signal?.aborted) return cancelled()
 
-  let root = await findCached(hash)
-  if (!root) {
-    opts.onStage('extract')
-    await ensureCacheParent()
-    try {
-      await extract(file, cacheDir(hash), opts.signal)
-      await assertPackageShape(cacheDir(hash))
-      root = cacheDir(hash)
-    } catch (e) {
-      if (opts.signal?.aborted) return cancelled()
-      const msg = e instanceof ExtractError ? e.message : '解压失败，磁盘可能已满'
-      return { ok: false, error: { stage: 'extract', title: '这个课件打不开', detail: msg } }
+  let entry: CacheEntry | null = null
+  try {
+    entry = await beginCache(file, hash)
+  } catch {
+    return {
+      ok: false,
+      error: {
+        stage: 'extract',
+        title: '这个课件打不开',
+        detail: '无法准备解压目录，磁盘可能已满或没有写权限',
+      },
     }
+  }
+  if (!entry) {
+    return { ok: false, error: { stage: 'extract', title: '这个课件打不开', detail: '无法准备解压目录' } }
+  }
+  const cache = entry
+
+  opts.onStage('extract')
+  try {
+    await extract(file, cache.cacheDir, opts.signal, {
+      name: CACHE_OWNER_FILE,
+      content: cacheOwnerMarker(cache),
+    })
+    await assertPackageShape(cache.cacheDir)
+    await markCacheHidden(cache.cacheDir)
+  } catch (e) {
+    await abortCache(cache)
+    if (opts.signal?.aborted) return cancelled()
+    const msg = e instanceof ExtractError ? e.message : '解压失败，磁盘可能已满'
+    return { ok: false, error: { stage: 'extract', title: '这个课件打不开', detail: msg } }
   }
 
   try {
-    const manifest = await readManifest(root)
-    return { ok: true, root, manifest }
+    const manifest = await readManifest(cache.cacheDir)
+    return { ok: true, root: cache.cacheDir, manifest }
   } catch (e) {
+    await abortCache(cache)
     if (e instanceof ManifestError) {
       return { ok: false, error: { stage: 'verify', title: e.message, detail: e.detail } }
     }

@@ -79,7 +79,7 @@
 
 ### 打开流程
 
-嗅探前 64 字节 → 解析并校验 `manifest.json` → 流式计算包 hash → 缓存未命中则解压到 `userData/cache/<hash>/`（防 zip-slip、限条目数与总大小）→ 载入 `index.html` → 按 `pages[]` 挂载第一页。
+嗅探前 64 字节 → 解析并校验 `manifest.json` → 流式计算包 hash → 每次都解压到 `.hcsp` 同目录的隐藏 `.cache_hcsp_<文件名>/`（防 zip-slip、限条目数与总大小；目录不可写或写保护 U 盘则回退到 `%LOCALAPPDATA%\HCSP Player\temp\<cacheId>/`）→ 结束放映后删除，删不掉或崩溃则记入 `%LOCALAPPDATA%\HCSP Player\pending-cleanup.json`，下次启动清理（U 盘换盘符时在非系统物理磁盘上找回）→ 载入 `index.html` → 按 `pages[]` 挂载第一页。
 
 解压到磁盘而非自定义协议直读 ZIP 的原因：`<video>` 拖动进度条依赖 Range 请求，协议不支持会踩「视频不能快进」；解压后相对路径、ES Module、字体、Worker 全是原生语义。
 
@@ -129,4 +129,4 @@ HCSP/
 
 ## 下载
 
-播放器安装包见本仓库的 [Releases](https://github.com/Snow-Wing/HCSP/releases)：`HCSP-Player-Setup-0.1.8.exe`。安装后双击任意 `.hcsp` 即可播放。
+播放器安装包见本仓库的 [Releases](https://github.com/Snow-Wing/HCSP/releases)：`HCSP-Player-Setup-0.1.11.exe`。安装后双击任意 `.hcsp` 即可播放。

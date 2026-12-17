@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { createReadStream, createWriteStream } from 'node:fs'
-import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises'
+import { mkdir, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import yauzl from 'yauzl'
 
@@ -34,7 +34,12 @@ export class ExtractError extends Error {}
  * 解压到 dest。先写 dest.tmp，全部通过后原子 rename ——
  * 半成品目录永远不会被下一次当成缓存命中。
  */
-export async function extract(file: string, dest: string, signal?: AbortSignal): Promise<void> {
+export async function extract(
+  file: string,
+  dest: string,
+  signal?: AbortSignal,
+  marker?: { name: string; content: string },
+): Promise<void> {
   const tmp = dest + '.tmp'
   await rm(tmp, { recursive: true, force: true })
   await mkdir(tmp, { recursive: true })
@@ -115,6 +120,7 @@ export async function extract(file: string, dest: string, signal?: AbortSignal):
     })
 
     if (signal?.aborted) throw new ExtractError('已取消')
+    if (marker) await writeFile(path.join(tmp, marker.name), marker.content, 'utf8')
     await rm(dest, { recursive: true, force: true })
     await rename(tmp, dest)
   } catch (e) {

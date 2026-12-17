@@ -51,7 +51,7 @@ electron/
     sniff.ts           读前 64 字节判魔数
     manifest.ts        manifest 校验 + 版本判定
     unzip.ts           sha256、解压防护、原子落盘
-    cache.ts           按整包 hash 缓存到 userData
+    cache.ts           同目录隐藏缓存（不可写回退 temp）+ 待清理列表 + 非系统物理盘找回
     open.ts            串起整条打开流程
 renderer/
   index.html           舞台 iframe + 批注层 + 遮罩 + 控件宿主
@@ -79,7 +79,7 @@ sniff → unzip → cache → stage（一个 iframe + 翻页）→ 全屏 →
 ## 几个已定的实现决定
 
 1. **舞台是自己的渲染页，不是包里的 `index.html`。** iframe 直接挂 `pages/p001.html`；页面里写了 `<base href="../">`，所以 `resource/...` 这类相对路径天然可用，一个字都不用改写。
-2. **缓存按整包 sha256**，解压先写 `<hash>.tmp` 再原子 rename —— 半成品目录永远不会被下一次打开当成命中。
+2. **缓存不是永久缓存**：每次打开解压到 `.hcsp` 同目录的 `.cache_hcsp_<文件名>`（目录不可写/写保护则回退 `%LOCALAPPDATA%\HCSP Player\temp\<cacheId>`），解压前先把路径写入 `%LOCALAPPDATA%\HCSP Player\pending-cleanup.json`。结束放映销毁窗口后重试删除，删不掉或崩溃则留在列表中；下次启动主实例清理，U 盘换盘符时在非系统物理磁盘上按相对路径/前缀找回。旧版 `userData/cache` 下的 64 位 hash 目录首次启动迁移清理。
 3. **单实例用本机端口仲裁**（127.0.0.1:47311）。`app.requestSingleInstanceLock()` 在 Electron 45 上实测两次启动都返回 `true`，等于没有锁；端口不会骗人。第二个实例把文件路径通过端口递过去就退出，不建窗口。
 4. **翻页笔走主进程 `before-input-event`**，不靠渲染进程监听 —— 焦点在课件 iframe 里时主文档收不到 `keydown`，这是最容易被漏掉的一点。
 5. **加载窗等首帧才消失**：渲染进程在 iframe 的 `load` 之后再等两个 `requestAnimationFrame` 才发 `hcsp:first-frame`，主进程收到才淡出加载窗。顺序反了就是先黑一下再出画面。

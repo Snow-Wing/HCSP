@@ -6,6 +6,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { Manifest, StageName } from '../shared/types'
 import { STAGE_TEXT } from '../shared/types'
+import { cleanupCurrentCaches, cleanupOnStartup } from './lib/cache'
 import { openPackage } from './lib/open'
 
 const APP_TITLE = 'HCSP Player'
@@ -48,6 +49,10 @@ let finished = false
 let startFile: string | null = null
 /** 放大镜是封闭聚焦态：翻页笔与键盘在这一态里翻不动页 */
 let navLocked = false
+let quitting = false
+let shutdownQueued = false
+let handoffInProgress = false
+let bootTask: Promise<void> | null = null
 
 function moveTo(index: number) {
   if (!manifest) return
@@ -59,7 +64,7 @@ function moveTo(index: number) {
 }
 
 function registerIpc() {
-  ipcMain.on('hcsp:quit', () => app.quit())
+  ipcMain.on('hcsp:quit', () => requestShutdown())
   ipcMain.on('hcsp:next', () => moveTo(currentIndex + 1))
   ipcMain.on('hcsp:prev', () => moveTo(currentIndex - 1))
   ipcMain.on('hcsp:goto', (_e, i: number) => moveTo(i))
@@ -155,7 +160,7 @@ function createStageWindow(init: StageInit): BrowserWindow {
     const key = input.key
     if (key === 'Escape') {
       event.preventDefault()
-      app.quit()
+      requestShutdown()
       return
     }
     // 空格不再算"下一页"：课件（例如游戏）要把它当普通按键用。
@@ -199,6 +204,49 @@ async function fadeOut(win: BrowserWindow, ms = 140) {
   }
 }
 
+function destroyWindows() {
+  if (stageWin && !stageWin.isDestroyed()) stageWin.destroy()
+  if (splash && !splash.isDestroyed()) splash.destroy()
+}
+
+async function finishShutdown() {
+  try {
+    await bootTask?.catch(() => {})
+  } catch {
+    /* 继续清理 */
+  }
+  await delay(120)
+  try {
+    await cleanupCurrentCaches()
+  } catch (e) {
+    log(`cleanup fail ${String(e)}`)
+  }
+  app.quit()
+}
+
+function requestShutdown() {
+  if (quitting) return
+  quitting = true
+  abort?.abort()
+  destroyWindows()
+  void finishShutdown()
+}
+
+function queueShutdown() {
+  if (quitting || shutdownQueued) return
+  shutdownQueued = true
+  setImmediate(() => {
+    shutdownQueued = false
+    requestShutdown()
+  })
+}
+
+function startBoot(file: string) {
+  bootTask = boot(file).catch((e) => {
+    log(`boot fail ${String(e)}`)
+  })
+}
+
 async function boot(file: string) {
   log(`boot ${file}`)
   currentIndex = 0
@@ -225,7 +273,7 @@ async function boot(file: string) {
   if (!result.ok || !result.manifest || !result.root) {
     const err = result.error
     if (err?.title === '已取消') {
-      app.quit()
+      queueShutdown()
       return
     }
     splash?.webContents.send('splash:stage', {
@@ -240,7 +288,7 @@ async function boot(file: string) {
         const img = await splash.webContents.capturePage()
         await writeFile(process.env.HCSP_SHOT_SPLASH, img.toPNG())
       }
-      app.exit(0)
+      queueShutdown()
     }
     return
   }
@@ -338,24 +386,44 @@ async function boot(file: string) {
     }
     const img = await stageWin.webContents.capturePage()
     await writeFile(process.env.HCSP_SHOT, img.toPNG())
-    app.exit(0)
+    queueShutdown()
   }
 }
 
 /** 已有实例收到新文件：丢掉当前放映，开新的那个 */
 function handoff(file: string) {
   log(`handoff ${file}`)
+  if (quitting || handoffInProgress) return
+  handoffInProgress = true
   if (stageWin && !stageWin.isDestroyed()) stageWin.destroy()
   stageWin = null
-  void boot(file)
+  void (async () => {
+    try {
+      await delay(120)
+      await cleanupCurrentCaches()
+    } catch (e) {
+      log(`handoff cleanup fail ${String(e)}`)
+    }
+    handoffInProgress = false
+    if (!quitting) startBoot(file)
+  })()
 }
 
 function start() {
   app.setAppUserModelId('com.hcsp.player')
-  app.on('window-all-closed', () => app.quit())
+  app.on('window-all-closed', () => {
+    if (quitting || handoffInProgress) return
+    requestShutdown()
+  })
   registerIpc()
-  app.whenReady().then(() => {
-    if (startFile) void boot(startFile)
+  app.whenReady().then(async () => {
+    try {
+      await cleanupOnStartup()
+    } catch (e) {
+      log(`startup cleanup fail ${String(e)}`)
+    }
+    if (quitting) return
+    if (startFile) startBoot(startFile)
   })
 }
 
